@@ -508,6 +508,18 @@ class RaffleCampaign(models.Model):
                 return "open"
         return "ended"
 
+    def _show_top_banner(self):
+        """Whether the landing pages show the wide artwork as a top hero.
+
+        Mirrors the ``/sorteo/<slug>/home-banner`` route: a draft keeps it
+        private (404 for the public), only administrators get it for a
+        preview. Rendering it otherwise would leave a broken image.
+        """
+        self.ensure_one()
+        return bool(self.home_banner_image) and (
+            self.state != "draft" or self.env.user.has_group("base.group_system")
+        )
+
     @api.model
     def _open_campaign(self, website):
         today = self._raffle_today()

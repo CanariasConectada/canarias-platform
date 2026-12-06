@@ -407,3 +407,74 @@ class TestRaffleHttp(HttpCase):
         )
         self.campaign.state = "draft"
         self.assertEqual(self._get("/sorteo/http-raffle/home-banner").status_code, 404)
+
+    def _top_banner(self, html):
+        return re.search(r'<img [^>]*class="o_raffle_top_banner_img"[^>]*>', html)
+
+    def test_landing_top_banner(self):
+        self.campaign.home_banner_image = base64.b64encode(make_image(size=(900, 300)))
+        self.campaign.banner_image = False
+        for path in ("/sorteo/http-raffle", "/http-short"):
+            html = self._get(path).text
+            img = self._top_banner(html)
+            self.assertTrue(img, path)
+            for attr in (
+                'src="/sorteo/http-raffle/home-banner?unique=',
+                'alt="Http raffle"',
+                'width="900"',
+                'height="300"',
+                'loading="eager"',
+            ):
+                self.assertIn(attr, img.group(0), path)
+            # It replaces the typographic hero, the title moves to the card.
+            self.assertNotIn("o_raffle_hero_title", html, path)
+            self.assertIn('<h1 class="o_raffle_title">Http raffle</h1>', html, path)
+            self.assertNotIn("o_raffle_top_banner_link", html, path)
+        # Every other phase gets it too.
+        self.campaign.state = "closed"
+        html = self._get("/http-short").text
+        self.assertIn("ha finalizado", html)
+        self.assertTrue(self._top_banner(html))
+        self.assertNotIn("o_raffle_hero_title", html)
+
+    def test_top_banner_keeps_the_poster(self):
+        self.campaign.home_banner_image = base64.b64encode(make_image(size=(900, 300)))
+        html = self._get("/sorteo/http-raffle").text
+        self.assertTrue(self._top_banner(html))
+        self.assertIn("/sorteo/http-raffle/banner?unique=", html)
+        self.assertIn("o_raffle_art_img", html)
+
+    def test_landing_without_top_banner_unchanged(self):
+        html = self._get("/sorteo/http-raffle").text
+        self.assertNotIn("o_raffle_top_banner", html)
+        self.assertNotIn("/home-banner", html)
+        self.assertIn("o_raffle_art_img", html)
+        self.campaign.banner_image = False
+        html = self._get("/sorteo/http-raffle").text
+        self.assertNotIn("o_raffle_top_banner", html)
+        self.assertIn("o_raffle_hero_title", html)
+
+    def test_draft_hides_top_banner_from_the_public(self):
+        self.campaign.write(
+            {
+                "home_banner_image": base64.b64encode(make_image(size=(900, 300))),
+                "banner_image": False,
+                "state": "draft",
+            }
+        )
+        html = self._get("/sorteo/http-raffle").text
+        self.assertIn("Muy pronto", html)
+        self.assertNotIn("o_raffle_top_banner", html)
+        self.assertNotIn("/home-banner", html)
+        # The typographic hero stays, as before.
+        self.assertIn("o_raffle_hero_title", html)
+        # An administrator previewing the draft gets it, like the route.
+        new_test_user(self.env, "raffle_top_admin", groups="base.group_system")
+        self.authenticate("raffle_top_admin", "raffle_top_admin")
+        self.website.sequence = -1000
+        html = self.url_open("/sorteo/http-raffle").text
+        self.assertIn("Vista previa", html)
+        self.assertTrue(self._top_banner(html))
+        self.assertEqual(
+            self.url_open("/sorteo/http-raffle/home-banner").status_code, 200
+        )
