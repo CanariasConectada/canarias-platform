@@ -2,14 +2,30 @@
 <!-- Copyright 2026 Canarias Conectada
      License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
 <odoo>
-    <!-- Homepage banner: the campaign artwork plus the call to action, at the
-         top of <main>. No open campaign, no markup at all. -->
+    <!-- Homepage banner. With a homepage strip artwork: a small, discreet
+         linked image that the ``RaffleHomeStrip`` interaction moves right
+         under the homepage hero (hidden until then, see raffle_home_strip.js).
+         Otherwise the previous band at the top of <main>: the campaign artwork
+         plus the call to action, or a slim name + button band without artwork.
+         No open campaign, no markup at all. -->
     <template id="homepage_banner" inherit_id="website.layout" name="Raffle homepage banner">
         <xpath expr="//main/t[@t-out='0']" position="before">
             <t t-set="raffle_campaign" t-value="website._raffle_banner_campaign()"/>
             <t t-if="raffle_campaign">
                 <t t-set="raffle_target" t-value="raffle_campaign.short_path or '/sorteo/%s' % raffle_campaign.slug"/>
-                <div t-if="raffle_campaign.banner_image" class="o_raffle_banner o_not_editable"
+                <div t-if="raffle_campaign.home_banner_image"
+                     class="o_raffle_home_strip o_not_editable d-none">
+                    <div class="container">
+                        <a t-att-href="raffle_target" class="o_raffle_home_strip_link">
+                            <img class="o_raffle_home_strip_img"
+                                 t-attf-src="/sorteo/#{raffle_campaign.slug}/home-banner?unique=#{int(raffle_campaign.write_date.timestamp())}"
+                                 t-att-alt="raffle_campaign.name"
+                                 t-att-width="raffle_campaign.home_banner_width or None"
+                                 t-att-height="raffle_campaign.home_banner_height or None"/>
+                        </a>
+                    </div>
+                </div>
+                <div t-elif="raffle_campaign.banner_image" class="o_raffle_banner o_not_editable"
                      t-att-style="raffle_campaign._accent_style()">
                     <a t-att-href="raffle_target" class="o_raffle_banner_link">
                         <img class="o_raffle_banner_img"

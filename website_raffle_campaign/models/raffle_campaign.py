@@ -14,6 +14,7 @@ from psycopg2 import IntegrityError, errors
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import html2plaintext
+from odoo.tools.image import base64_to_image
 
 CANARY_TZ = pytz.timezone("Atlantic/Canary")
 
@@ -130,6 +131,17 @@ class RaffleCampaign(models.Model):
     # Content
     # ------------------------------------------------------------------
     banner_image = fields.Image(max_width=1920, max_height=1920)
+    home_banner_image = fields.Image(
+        string="Homepage strip",
+        max_width=2048,
+        max_height=1024,
+        help="Wide artwork (about 3:1) shown small under the homepage hero. "
+        "When empty the previous homepage band is used.",
+    )
+    # Intrinsic size of the strip, rendered as width/height attributes so the
+    # browser reserves the space before the image arrives (no layout shift).
+    home_banner_width = fields.Integer(compute="_compute_home_banner_size", store=True)
+    home_banner_height = fields.Integer(compute="_compute_home_banner_size", store=True)
     banner_button_label = fields.Char(translate=True, default="Participa")
     accent_color = fields.Char(
         default=DEFAULT_ACCENT,
@@ -201,6 +213,20 @@ class RaffleCampaign(models.Model):
                 )
             else:
                 campaign.public_url = False
+
+    @api.depends("home_banner_image")
+    def _compute_home_banner_size(self):
+        for campaign in self:
+            raw = campaign.with_context(bin_size=False).home_banner_image
+            width = height = 0
+            if raw:
+                # An unreadable file only loses the size hint, never the save.
+                try:
+                    width, height = base64_to_image(raw).size
+                except (UserError, ValueError, OSError):
+                    width = height = 0
+            campaign.home_banner_width = width
+            campaign.home_banner_height = height
 
     @api.depends("entry_ids.state")
     def _compute_counts(self):
