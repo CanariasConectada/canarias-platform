@@ -57,6 +57,19 @@
         </figure>
     </template>
 
+    <!-- Top hero of the public pages: the wide homepage artwork, full
+         container width. Not a link (we are already on the campaign page). -->
+    <template id="top_banner" name="Raffle top banner">
+        <div class="container o_raffle_top_banner o_not_editable">
+            <img class="o_raffle_top_banner_img"
+                 t-attf-src="/sorteo/#{campaign.slug}/home-banner?unique=#{int(campaign.write_date.timestamp())}"
+                 t-att-alt="campaign.name"
+                 t-att-width="campaign.home_banner_width or None"
+                 t-att-height="campaign.home_banner_height or None"
+                 loading="eager" fetchpriority="high"/>
+        </div>
+    </template>
+
     <!-- Typographic hero: stands in for the artwork when there is none. -->
     <template id="hero" name="Raffle typographic hero">
         <div class="o_raffle_hero">
@@ -73,7 +86,9 @@
     <template id="landing" name="Raffle landing">
         <t t-call="website.layout">
             <div id="wrap" class="o_raffle_page" t-att-style="campaign._accent_style()">
-                <t t-if="not campaign.banner_image">
+                <t t-set="show_top_banner" t-value="campaign._show_top_banner()"/>
+                <t t-if="show_top_banner" t-call="website_raffle_campaign.top_banner"/>
+                <t t-if="not campaign.banner_image and not show_top_banner">
                     <t t-set="show_period" t-value="True"/>
                     <t t-call="website_raffle_campaign.hero"/>
                 </t>
@@ -91,9 +106,9 @@
                                     <span t-out="error"/>
                                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"/>
                                 </div>
-                                <h1 t-if="campaign.banner_image" class="o_raffle_title" t-out="campaign.name"/>
+                                <h1 t-if="campaign.banner_image or show_top_banner" class="o_raffle_title" t-out="campaign.name"/>
                                 <ul class="o_raffle_chips list-unstyled">
-                                    <li t-if="campaign.banner_image" class="o_raffle_chip">
+                                    <li t-if="campaign.banner_image or show_top_banner" class="o_raffle_chip">
                                         <i class="fa fa-calendar" aria-hidden="true"/>
                                         <span class="o_raffle_chip_text">
                                             <small>Participa</small>
@@ -274,7 +289,9 @@
     <template id="coming_soon" name="Raffle coming soon">
         <t t-call="website.layout">
             <div id="wrap" class="o_raffle_page o_raffle_status" t-att-style="campaign._accent_style()">
-                <t t-if="not campaign.banner_image">
+                <t t-set="show_top_banner" t-value="campaign._show_top_banner()"/>
+                <t t-if="show_top_banner" t-call="website_raffle_campaign.top_banner"/>
+                <t t-if="not campaign.banner_image and not show_top_banner">
                     <t t-set="show_period" t-value="False"/>
                     <t t-call="website_raffle_campaign.hero"/>
                 </t>
@@ -286,7 +303,7 @@
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
                             <div class="o_raffle_card o_raffle_card_center">
                                 <div class="o_raffle_status_icon" aria-hidden="true"><i class="fa fa-clock-o"/></div>
-                                <h1 t-if="campaign.banner_image" class="o_raffle_title" t-out="campaign.name"/>
+                                <h1 t-if="campaign.banner_image or show_top_banner" class="o_raffle_title" t-out="campaign.name"/>
                                 <p class="lead">
                                     ¡Muy pronto! El sorteo empieza el
                                     <strong t-out="start_label"/>.
@@ -302,7 +319,9 @@
     <template id="ended" name="Raffle ended">
         <t t-call="website.layout">
             <div id="wrap" class="o_raffle_page o_raffle_status" t-att-style="campaign._accent_style()">
-                <t t-if="not campaign.banner_image">
+                <t t-set="show_top_banner" t-value="campaign._show_top_banner()"/>
+                <t t-if="show_top_banner" t-call="website_raffle_campaign.top_banner"/>
+                <t t-if="not campaign.banner_image and not show_top_banner">
                     <t t-set="show_period" t-value="False"/>
                     <t t-call="website_raffle_campaign.hero"/>
                 </t>
@@ -314,7 +333,7 @@
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
                             <div class="o_raffle_card o_raffle_card_center">
                                 <div class="o_raffle_status_icon" aria-hidden="true"><i class="fa fa-flag-checkered"/></div>
-                                <h1 t-if="campaign.banner_image" class="o_raffle_title" t-out="campaign.name"/>
+                                <h1 t-if="campaign.banner_image or show_top_banner" class="o_raffle_title" t-out="campaign.name"/>
                                 <p class="lead">
                                     La participación en <strong t-out="campaign.name"/> ha finalizado.
                                     Gracias por participar.
@@ -347,7 +366,9 @@
     <template id="thanks" name="Raffle thank-you">
         <t t-call="website.layout">
             <div id="wrap" class="o_raffle_page o_raffle_status" t-att-style="campaign._accent_style()">
-                <t t-if="not campaign.banner_image">
+                <t t-set="show_top_banner" t-value="campaign._show_top_banner()"/>
+                <t t-if="show_top_banner" t-call="website_raffle_campaign.top_banner"/>
+                <t t-if="not campaign.banner_image and not show_top_banner">
                     <t t-set="show_period" t-value="False"/>
                     <t t-call="website_raffle_campaign.hero"/>
                 </t>
