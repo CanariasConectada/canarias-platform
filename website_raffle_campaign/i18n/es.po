@@ -1262,3 +1262,27 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:website_raffle_campaign.thanks
 msgid "¡Participación registrada!"
 msgstr ""
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__home_banner_image
+msgid "Homepage strip"
+msgstr "Franja de la portada"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__home_banner_image
+msgid ""
+"Wide artwork (about 3:1) shown small under the homepage hero. When empty the"
+" previous homepage band is used."
+msgstr ""
+"Imagen ancha (aprox. 3:1) que se muestra pequeña bajo la cabecera de la "
+"portada. Si está vacía se usa la franja anterior."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__home_banner_width
+msgid "Home Banner Width"
+msgstr "Ancho de la franja de la portada"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__home_banner_height
+msgid "Home Banner Height"
+msgstr "Alto de la franja de la portada"

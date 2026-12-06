@@ -363,3 +363,47 @@ class TestRaffleHttp(HttpCase):
         self.campaign.state = "draft"
         response = self._get("/http-short")
         self.assertEqual(response.headers.get("Cache-Control"), "no-cache")
+
+    def test_home_strip_replaces_the_band(self):
+        self.campaign.home_banner_image = base64.b64encode(make_image(size=(900, 300)))
+        self.assertEqual(
+            (self.campaign.home_banner_width, self.campaign.home_banner_height),
+            (900, 300),
+        )
+        home = self._get("/").text
+        self.assertIn("o_raffle_home_strip", home)
+        self.assertIn("/sorteo/http-raffle/home-banner?unique=", home)
+        link = re.search(r'<a [^>]*class="o_raffle_home_strip_link"[^>]*>', home)
+        self.assertIn('href="/http-short"', link.group(0))
+        img = re.search(r'<img [^>]*class="o_raffle_home_strip_img"[^>]*>', home)
+        for attr in ('alt="Http raffle"', 'width="900"', 'height="300"'):
+            self.assertIn(attr, img.group(0))
+        # The previous band (big artwork + button) is gone from the homepage.
+        self.assertNotIn("o_raffle_banner", home)
+        self.assertNotIn("/sorteo/http-raffle/banner", home)
+        # The landing keeps using the regular artwork.
+        landing = self._get("/sorteo/http-raffle").text
+        self.assertIn("/sorteo/http-raffle/banner", landing)
+        self.assertNotIn("o_raffle_home_strip", landing)
+        self.assertNotIn("o_raffle_home_strip", self._get("/contactus").text)
+
+    def test_without_home_strip_the_band_stays(self):
+        home = self._get("/").text
+        self.assertNotIn("o_raffle_home_strip", home)
+        self.assertIn("o_raffle_banner", home)
+        self.assertIn("o_raffle_banner_btn", home)
+
+    def test_home_banner_route(self):
+        self.assertEqual(self._get("/sorteo/http-raffle/home-banner").status_code, 404)
+        self.campaign.home_banner_image = base64.b64encode(make_image(size=(900, 300)))
+        response = self._get("/sorteo/http-raffle/home-banner")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.headers["Content-Type"].startswith("image/"))
+        self.assertEqual(
+            self._get(
+                "/sorteo/http-raffle/home-banner", host="other.raffle.test"
+            ).status_code,
+            404,
+        )
+        self.campaign.state = "draft"
+        self.assertEqual(self._get("/sorteo/http-raffle/home-banner").status_code, 404)

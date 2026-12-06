@@ -179,6 +179,25 @@ class RaffleController(http.Controller):
         )
         return stream.get_response(max_age=3600)
 
+    @http.route(
+        "/sorteo/<string:slug>/home-banner",
+        type="http",
+        auth="public",
+        website=True,
+        sitemap=False,
+    )
+    def home_banner(self, slug, **kwargs):
+        """Serve the homepage strip, same reasoning as :meth:`banner`. Unlike
+        the landing artwork it is only ever shown for an open campaign, so a
+        draft keeps it private (admins still get it for a preview)."""
+        campaign = self._get_campaign(slug)
+        if not campaign.home_banner_image:
+            raise NotFound()
+        stream = request.env["ir.binary"]._get_image_stream_from(
+            campaign, "home_banner_image"
+        )
+        return stream.get_response(max_age=3600)
+
     # ------------------------------------------------------------------
     # Submission
     # ------------------------------------------------------------------
