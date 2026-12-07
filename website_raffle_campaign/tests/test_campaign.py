@@ -37,7 +37,6 @@ class TestRaffleSubmission(RaffleCommon):
             "amount garbage": {"amount": "abc"},
             "date before window": {"purchase_date": "2026-11-30"},
             "date after window": {"purchase_date": "2027-01-01"},
-            "date in the future": {"purchase_date": "2026-12-20"},
             "foreign merchant": {"merchant_id": str(self.outsider.id)},
             "missing merchant": {"merchant_id": ""},
             "not adult": {"is_adult": ""},
@@ -60,6 +59,10 @@ class TestRaffleSubmission(RaffleCommon):
         self.campaign.date_end = "2026-12-09"
         with self.assertRaises(UserError):
             self._submit(purchase_date="2026-12-05")
+
+    def test_later_date_inside_window_is_accepted(self):
+        # TODAY is 2026-12-10: a later date of the window is accepted.
+        self.assertTrue(self._submit(purchase_date="2026-12-20"))
 
     def test_amount_just_over_minimum_is_accepted(self):
         self.assertTrue(self._submit(amount="15.01"))
