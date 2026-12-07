@@ -443,9 +443,12 @@ class TestRaffleHttp(HttpCase):
         self.assertTrue(self._top_banner(html))
         self.assertIn("/sorteo/http-raffle/banner?unique=", html)
         self.assertIn("o_raffle_art_img", html)
+        # The poster column is desktop-only next to the wide banner.
+        self.assertIn('class="col-lg-5 d-none d-lg-block"', html)
 
     def test_landing_without_top_banner_unchanged(self):
         html = self._get("/sorteo/http-raffle").text
+        self.assertNotIn('class="col-lg-5 d-none d-lg-block"', html)
         self.assertNotIn("o_raffle_top_banner", html)
         self.assertNotIn("/home-banner", html)
         self.assertIn("o_raffle_art_img", html)
