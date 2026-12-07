@@ -97,7 +97,10 @@
                         Vista previa: la campaña está en borrador
                     </div>
                     <div class="row g-4 g-lg-5 justify-content-center">
-                        <div t-if="campaign.banner_image" class="col-lg-5">
+                        <!-- With the wide top banner, the poster is desktop-only: on
+                             phones and tablets it would repeat the same art. -->
+                        <div t-if="campaign.banner_image"
+                             t-attf-class="col-lg-5 #{'d-none d-lg-block' if show_top_banner else ''}">
                             <div class="o_raffle_art_col"><t t-call="website_raffle_campaign.art"/></div>
                         </div>
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
@@ -297,7 +300,10 @@
                 </t>
                 <div class="container o_raffle_shell">
                     <div class="row g-4 g-lg-5 justify-content-center align-items-center">
-                        <div t-if="campaign.banner_image" class="col-lg-5">
+                        <!-- With the wide top banner, the poster is desktop-only: on
+                             phones and tablets it would repeat the same art. -->
+                        <div t-if="campaign.banner_image"
+                             t-attf-class="col-lg-5 #{'d-none d-lg-block' if show_top_banner else ''}">
                             <div class="o_raffle_art_col"><t t-call="website_raffle_campaign.art"/></div>
                         </div>
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
@@ -327,7 +333,10 @@
                 </t>
                 <div class="container o_raffle_shell">
                     <div class="row g-4 g-lg-5 justify-content-center align-items-center">
-                        <div t-if="campaign.banner_image" class="col-lg-5">
+                        <!-- With the wide top banner, the poster is desktop-only: on
+                             phones and tablets it would repeat the same art. -->
+                        <div t-if="campaign.banner_image"
+                             t-attf-class="col-lg-5 #{'d-none d-lg-block' if show_top_banner else ''}">
                             <div class="o_raffle_art_col"><t t-call="website_raffle_campaign.art"/></div>
                         </div>
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
@@ -374,7 +383,10 @@
                 </t>
                 <div class="container o_raffle_shell">
                     <div class="row g-4 g-lg-5 justify-content-center align-items-center">
-                        <div t-if="campaign.banner_image" class="col-lg-5">
+                        <!-- With the wide top banner, the poster is desktop-only: on
+                             phones and tablets it would repeat the same art. -->
+                        <div t-if="campaign.banner_image"
+                             t-attf-class="col-lg-5 #{'d-none d-lg-block' if show_top_banner else ''}">
                             <div class="o_raffle_art_col"><t t-call="website_raffle_campaign.art"/></div>
                         </div>
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
