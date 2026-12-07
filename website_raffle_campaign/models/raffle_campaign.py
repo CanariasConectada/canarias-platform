@@ -853,8 +853,8 @@ class RaffleCampaign(models.Model):
             purchase_date = date.fromisoformat((data.get("purchase_date") or "")[:10])
         except ValueError:
             raise UserError(_("La fecha de compra no es válida.")) from None
-        if purchase_date > self._raffle_today():
-            raise UserError(_("La fecha de compra no puede ser futura."))
+        # Any date of the campaign window is accepted, also later than today
+        # (owner decision 2026-12-07); the organiser checks the receipt photo.
         if not self.date_start <= purchase_date <= self.date_end:
             raise UserError(
                 _(
