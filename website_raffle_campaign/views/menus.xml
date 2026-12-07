@@ -2,9 +2,10 @@
 <!-- Copyright 2026 Canarias Conectada
      License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
 <odoo>
+    <!-- Top-level app so the organisers find it in the main menu. -->
     <menuitem id="menu_raffle_root" name="Raffles"
-              parent="website.menu_website_configuration" sequence="90"
-              groups="base.group_system"/>
+              web_icon="website_raffle_campaign,static/description/icon.png"
+              sequence="90" groups="base.group_system"/>
     <menuitem id="menu_raffle_campaign" name="Campaigns"
               parent="menu_raffle_root" action="raffle_campaign_action" sequence="10"
               groups="base.group_system"/>
