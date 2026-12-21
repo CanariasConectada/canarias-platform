@@ -3,13 +3,16 @@ import { registry } from "@web/core/registry";
 
 /**
  * Raffles page (/sorteos): shows the panel of the campaign named by the URL
- * fragment (``/sorteos#reyes-magos``) and follows ``hashchange``. A panel the
+ * fragment (``/sorteos#raffle-reyes-magos``) and follows ``hashchange``. A panel the
  * server selected (``data-selected``, after a validation error) is the
  * fallback when the URL names none. An unknown fragment selects nothing.
  *
  * The root gets ``o_hub_js`` so the no-JavaScript ``:target`` CSS rules step
  * aside; the cards are plain ``#slug`` links, which also scroll to the panel.
  */
+// Panel ids (and fragments) are ``raffle-<slug>``: no clash with theme ids.
+const PANEL_PREFIX = "raffle-";
+
 export class RaffleHub extends Interaction {
     static selector = ".o_raffle_hub";
     dynamicContent = {
@@ -39,11 +42,24 @@ export class RaffleHub extends Interaction {
             (!window.location.hash && this.slugs.includes(selected) ? selected : null);
     }
 
+    start() {
+        // A form that failed validation comes back on its own URL, without a
+        // fragment: bring the server-selected panel into view.
+        if (this.active && !window.location.hash) {
+            const panel = this.el.querySelector(`.o_raffle_hub_panel[data-slug="${this.active}"]`);
+            panel?.scrollIntoView({ block: "start" });
+        }
+    }
+
     /**
      * @returns {string|null} the slug named by the URL fragment, if it is one
      */
     hashSlug() {
         let slug = window.location.hash.slice(1);
+        if (!slug.startsWith(PANEL_PREFIX)) {
+            return null;
+        }
+        slug = slug.slice(PANEL_PREFIX.length);
         try {
             slug = decodeURIComponent(slug);
         } catch {

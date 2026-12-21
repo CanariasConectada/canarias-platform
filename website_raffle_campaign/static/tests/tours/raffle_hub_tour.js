@@ -19,19 +19,19 @@ function assertShown(shown, hidden) {
 registry.category("web_tour.tours").add("raffle_hub_deep_link", {
     steps: () => [
         {
-            // /sorteos#hub-b opens only that panel.
-            trigger: ".o_raffle_hub.o_hub_js #hub-b.o_hub_active",
-            run: () => assertShown("#hub-b", ["#hub-a"]),
+            // /sorteos#raffle-hub-b opens only that panel.
+            trigger: ".o_raffle_hub.o_hub_js #raffle-hub-b.o_hub_active",
+            run: () => assertShown("#raffle-hub-b", ["#raffle-hub-a"]),
         },
         {
             trigger: "a.o_raffle_hub_card[data-slug='hub-a']",
             run: "click",
         },
         {
-            trigger: "#hub-a.o_hub_active",
+            trigger: "#raffle-hub-a.o_hub_active",
             run: () => {
-                assertShown("#hub-a", ["#hub-b"]);
-                if (window.location.hash !== "#hub-a") {
+                assertShown("#raffle-hub-a", ["#raffle-hub-b"]);
+                if (window.location.hash !== "#raffle-hub-a") {
                     throw new Error("the card did not set the fragment");
                 }
             },
@@ -45,7 +45,7 @@ registry.category("web_tour.tours").add("raffle_hub_deep_link", {
         },
         {
             trigger: ".o_raffle_hub.o_hub_js:not(:has(.o_hub_active))",
-            run: () => assertShown(".o_raffle_hub_card", ["#hub-a", "#hub-b"]),
+            run: () => assertShown(".o_raffle_hub_card", ["#raffle-hub-a", "#raffle-hub-b"]),
         },
     ],
 });

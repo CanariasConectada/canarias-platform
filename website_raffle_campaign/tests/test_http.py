@@ -487,6 +487,7 @@ class TestRaffleHttp(HttpCase):
 
 
 HUB_HOST = "hub.raffle.test"
+CARD_RE = r'class="o_raffle_hub_card[^"]*"[^>]*href="#raffle-([^"]+)"'
 
 
 @tagged("post_install", "-at_install")
@@ -567,7 +568,7 @@ class TestRaffleHub(HttpCase):
     @staticmethod
     def _panel(html, slug):
         """The markup of one panel of the hub."""
-        start = html.index(f'id="{slug}"')
+        start = html.index(f'id="raffle-{slug}"')
         end = html.find("</section>", start)
         return html[start:end]
 
@@ -600,7 +601,7 @@ class TestRaffleHub(HttpCase):
         response = self._get("/sorteos")
         self.assertEqual(response.status_code, 200)
         html = response.text
-        cards = re.findall(r'class="o_raffle_hub_card[^"]*"[^>]*href="#([^"]+)"', html)
+        cards = re.findall(CARD_RE, html)
         self.assertEqual(cards, ["hub-a", "hub-b", "hub-c", "hub-d"])
         self.assertIn("Hub alpha", html)
         self.assertIn("/sorteo/hub-a/banner", html)
@@ -610,9 +611,7 @@ class TestRaffleHub(HttpCase):
         self.camp_done.sequence = 5
         reordered = self._get("/sorteos").text
         self.assertEqual(
-            re.findall(
-                r'class="o_raffle_hub_card[^"]*"[^>]*href="#([^"]+)"', reordered
-            )[0],
+            re.findall(CARD_RE, reordered)[0],
             "hub-d",
         )
 
@@ -686,7 +685,7 @@ class TestRaffleHub(HttpCase):
         self.assertIn("--raffle-accent: #b3122e", self._panel_open_tag(html, "hub-a"))
 
     def _panel_open_tag(self, html, slug):
-        return re.search(rf'<section [^>]*id="{slug}"[^>]*>', html).group(0)
+        return re.search(rf'<section [^>]*id="raffle-{slug}"[^>]*>', html).group(0)
 
     def test_wish_question_only_where_asked(self):
         html = self._get("/sorteos").text
@@ -765,13 +764,42 @@ class TestRaffleHub(HttpCase):
         self.assertEqual(again.status_code, 200)
         self.assertIn('data-selected="hub-a"', again.text)
 
-    def test_short_path_redirects_to_the_hub(self):
-        response = self._get("/hub-a", allow_redirects=False)
+    def test_short_path_redirects_to_the_hub_without_a_fragment(self):
+        for path in ("/hub-a", "/hub-b"):
+            response = self._get(path, allow_redirects=False)
+            self.assertEqual(response.status_code, 302, path)
+            self.assertTrue(response.headers["Location"].endswith("/sorteos"), path)
+            self.assertNotIn("#", response.headers["Location"])
+
+    def test_redirect_keeps_the_query_string(self):
+        response = self._get("/hub-a?utm_source=qr&ref=cartel", allow_redirects=False)
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(response.headers["Location"].endswith("/sorteos#hub-a"))
-        other = self._get("/hub-b", allow_redirects=False)
-        self.assertEqual(other.status_code, 302)
-        self.assertTrue(other.headers["Location"].endswith("/sorteos#hub-b"))
+        location = response.headers["Location"]
+        self.assertIn("/sorteos?", location)
+        self.assertIn("utm_source=qr", location)
+        self.assertIn("ref=cartel", location)
+
+    def test_hub_without_fragment_opens_no_panel(self):
+        html = self._get("/sorteos").text
+        self.assertNotIn("o_hub_selected", html)
+        self.assertNotIn('data-selected="', html)
+
+    def test_panel_ids_are_prefixed(self):
+        html = self._get("/sorteos").text
+        for slug in ("hub-a", "hub-b", "hub-c", "hub-d"):
+            self.assertIn(f'id="raffle-{slug}"', html)
+            self.assertNotIn(f'id="{slug}"', html)
+
+    def test_soon_card_shows_only_the_start_date(self):
+        self.camp_soon.write({"date_start": "2026-12-20", "date_end": "2026-12-28"})
+        html = self._get("/sorteos").text
+        card = re.search(r'<a [^>]*href="#raffle-hub-c".*?</a>', html, re.S).group(0)
+        self.assertRegex(card, "20 de diciembre de 2026|December 20, 2026")
+        self.assertNotRegex(card, "28 de diciembre de 2026|December 28, 2026")
+        open_card = re.search(r'<a [^>]*href="#raffle-hub-a".*?</a>', html, re.S).group(
+            0
+        )
+        self.assertRegex(open_card, "31 de diciembre de 2026|December 31, 2026")
 
     def test_lang_prefix_survives_the_redirect(self):
         lang = self.env["res.lang"]._activate_lang("fr_FR")
@@ -779,7 +807,7 @@ class TestRaffleHub(HttpCase):
         response = self._get("/fr/hub-a", allow_redirects=False)
         self.assertEqual(response.status_code, 302)
         self.assertTrue(
-            response.headers["Location"].endswith("/fr/sorteos#hub-a"),
+            response.headers["Location"].endswith("/fr/sorteos"),
             response.headers["Location"],
         )
         self.assertEqual(self._get("/fr/sorteos").status_code, 200)
@@ -901,9 +929,10 @@ class TestRaffleHubTour(HttpCase):
         ):
             with self.assertLogs("odoo.addons.website_raffle_campaign", "INFO") as logs:
                 try:
-                    self.start_tour("/sorteos#hub-b", "raffle_hub_deep_link")
+                    self.start_tour("/sorteos#raffle-hub-b", "raffle_hub_deep_link")
                 except OSError:
                     # Chrome may already be gone when the framework stops its
-                    # screencast; the tour result itself is checked below.
-                    pass
+                    # screencast: only fine if the tour had already succeeded.
+                    if not any("tour succeeded" in line for line in logs.output):
+                        raise
         self.assertTrue(any("tour succeeded" in line for line in logs.output))

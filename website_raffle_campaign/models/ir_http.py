@@ -63,9 +63,13 @@ class IrHttp(models.AbstractModel):
         if campaign.hub_visible and campaigns._hub_view_available():
             # Listed on the raffles page: that page is the entry point. Only
             # while its template exists, else the landing keeps serving.
-            return request.redirect(
-                cls._raffle_localized(f"/sorteos#{campaign.slug}"), code=302
-            )
+            # No fragment: the same QR sits on every poster, the visitor
+            # picks a card. The query string (utm_*, ref) travels along.
+            target = cls._raffle_localized("/sorteos")
+            query = request.httprequest.query_string.decode()
+            if query:
+                target = f"{target}?{query}"
+            return request.redirect(target, code=302)
         from ..controllers.main import RaffleController
 
         response = RaffleController()._render_landing(campaign)

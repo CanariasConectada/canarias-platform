@@ -329,7 +329,7 @@
                         <nav class="o_raffle_hub_cards" aria-label="Sorteos">
                             <t t-foreach="cards" t-as="card">
                                 <a t-attf-class="o_raffle_hub_card o_raffle_hub_card_#{card['phase']}"
-                                   t-attf-href="##{card['campaign'].slug}"
+                                   t-attf-href="#raffle-#{card['campaign'].slug}"
                                    t-att-data-slug="card['campaign'].slug"
                                    t-att-style="card['campaign']._accent_style()">
                                     <span class="o_raffle_hub_poster_frame">
@@ -342,7 +342,8 @@
                                         <span class="o_raffle_hub_card_name" t-out="card['campaign'].name"/>
                                         <span class="o_raffle_hub_card_dates">
                                             <i class="fa fa-calendar" aria-hidden="true"/>
-                                            <t t-out="card['start_label']"/> – <t t-out="card['end_label']"/>
+                                            <t t-if="card['phase'] == 'soon'" t-out="card['start_label']"/>
+                                            <t t-else=""><t t-out="card['start_label']"/> – <t t-out="card['end_label']"/></t>
                                         </span>
                                         <span t-if="card['phase'] == 'soon'" class="o_raffle_hub_badge">¡Muy pronto!</span>
                                         <span t-elif="card['phase'] == 'ended'" class="o_raffle_hub_badge">Participación cerrada</span>
@@ -352,7 +353,7 @@
                             </t>
                         </nav>
                         <t t-foreach="cards" t-as="card">
-                            <section t-att-id="card['campaign'].slug"
+                            <section t-attf-id="raffle-#{card['campaign'].slug}"
                                      t-attf-class="o_raffle_hub_panel#{' o_hub_selected' if card['selected'] else ''}"
                                      t-att-data-slug="card['campaign'].slug"
                                      t-att-style="card['campaign']._accent_style()"
