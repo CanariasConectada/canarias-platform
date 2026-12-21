@@ -437,7 +437,13 @@ class RaffleCampaign(models.Model):
             local = pytz.utc.localize(campaign.close_datetime).astimezone(CANARY_TZ)
             if not campaign.date_start <= local.date() <= campaign.date_end:
                 raise ValidationError(
-                    _("The closing moment must fall between the start and end dates.")
+                    _(
+                        "The closing moment (%(close)s) must fall between the "
+                        "start date (%(start)s) and the end date (%(end)s).",
+                        close=local.strftime("%d/%m/%Y %H:%M"),
+                        start=campaign.date_start.strftime("%d/%m/%Y"),
+                        end=campaign.date_end.strftime("%d/%m/%Y"),
+                    )
                 )
 
     # ------------------------------------------------------------------

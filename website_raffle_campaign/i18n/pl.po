@@ -54,8 +54,8 @@ msgstr "Pokazuje tę kampanię na wspólnej stronie /sorteos. Kampania z listy n
 #. module: website_raffle_campaign
 #. odoo-python
 #: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
-msgid "The closing moment must fall between the start and end dates."
-msgstr "Moment zamknięcia musi przypadać między datą rozpoczęcia a datą zakończenia."
+msgid "The closing moment (%(close)s) must fall between the start date (%(start)s) and the end date (%(end)s)."
+msgstr "Moment zamknięcia (%(close)s) musi przypadać między datą rozpoczęcia (%(start)s) a datą zakończenia (%(end)s)."
 
 #. module: website_raffle_campaign
 #: model_terms:ir.ui.view,arch_db:website_raffle_campaign.raffle_entry_view_form

@@ -745,6 +745,36 @@ class TestRaffleCloseDatetime(RaffleCommon):
             # 23:30 UTC on 31 July is already 1 August locally.
             self.campaign.close_datetime = datetime(2026, 7, 31, 23, 30, 0)
 
+    def test_close_on_the_last_local_minute_of_the_last_day_is_valid(self):
+        # July is UTC+1: 23:59 Atlantic/Canary on 31 July is 22:59 UTC.
+        self.campaign.write(
+            {
+                "date_start": "2026-07-01",
+                "date_end": "2026-07-31",
+                "close_datetime": datetime(2026, 7, 31, 22, 59, 0),
+            }
+        )
+        self.assertEqual(self.campaign.close_datetime.minute, 59)
+        # One minute later is 00:00 on 1 August locally: refused.
+        with self.assertRaises(ValidationError):
+            self.campaign.close_datetime = datetime(2026, 7, 31, 23, 0, 0)
+
+    def test_message_names_the_offender_and_the_allowed_range(self):
+        with self.assertRaises(ValidationError) as ctx:
+            self.campaign.close_datetime = datetime(2027, 1, 1, 12, 0, 0)
+        message = str(ctx.exception)
+        self.assertIn("01/01/2027 12:00", message)
+        self.assertIn("01/12/2026", message)
+        self.assertIn("31/12/2026", message)
+
+    def test_shortening_the_end_below_the_close_is_refused_clearly(self):
+        self.assertTrue(self.campaign.close_datetime)  # 31/12/2026 23:00
+        with self.assertRaises(ValidationError) as ctx:
+            self.campaign.date_end = "2026-12-30"
+        message = str(ctx.exception)
+        self.assertIn("31/12/2026 23:00", message)
+        self.assertIn("30/12/2026", message)
+
 
 @tagged("post_install", "-at_install")
 class TestRaffleHubSelection(RaffleCommon):
@@ -830,9 +860,26 @@ class TestRaffleHubSelection(RaffleCommon):
             "odoo.addons.website_raffle_campaign.models.website", level="WARNING"
         ):
             result, _fake = self._banner()
+        self.assertEqual(result._name, "raffle.campaign")
         self.assertFalse(result)
-        # The transaction is still usable after the failed statement.
+        # The savepoint rolled the failed statement back: the cursor still works.
+        self.env.cr.execute("SELECT 1")
+        self.assertEqual(self.env.cr.fetchone(), (1,))
         self.assertTrue(self.campaign.exists())
+
+    def test_hub_visible_default_does_not_feed_the_banner(self):
+        """Intended: a hub campaign is announced by the SORTEOS banners.
+
+        The Ticketaso (id 2) gets ``hub_visible=True`` from the column default
+        and its homepage_banner view is archived in prod, so nothing changes
+        there; only a campaign that opts out keeps the homepage banner.
+        """
+        self.assertTrue(self.campaign.hub_visible)
+        result, _fake = self._banner()
+        self.assertFalse(result)
+        self.campaign.hub_visible = False
+        result, _fake = self._banner()
+        self.assertEqual(result, self.campaign)
 
 
 @tagged("post_install", "-at_install")
