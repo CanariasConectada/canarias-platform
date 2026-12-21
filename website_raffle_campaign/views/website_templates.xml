@@ -12,7 +12,7 @@
         <xpath expr="//main/t[@t-out='0']" position="before">
             <t t-set="raffle_campaign" t-value="website._raffle_banner_campaign()"/>
             <t t-if="raffle_campaign">
-                <t t-set="raffle_target" t-value="raffle_campaign.short_path or '/sorteo/%s' % raffle_campaign.slug"/>
+                <t t-set="raffle_target" t-value="raffle_campaign._public_entry_path()"/>
                 <div t-if="raffle_campaign.home_banner_image"
                      class="o_raffle_home_strip o_not_editable d-none">
                     <div class="container">

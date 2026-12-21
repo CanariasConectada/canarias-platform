@@ -86,6 +86,9 @@
                             <field name="draw_rank"/>
                         </group>
                     </group>
+                    <group string="Wish" invisible="not wish_text">
+                        <field name="wish_text" nolabel="1"/>
+                    </group>
                     <group string="Consent">
                         <field name="is_adult"/>
                         <field name="terms_accepted"/>

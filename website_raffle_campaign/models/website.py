@@ -1,8 +1,14 @@
 # Copyright 2026 Canarias Conectada
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import logging
+
+from psycopg2 import errors
+
 from odoo import models
 from odoo.http import request
+
+_logger = logging.getLogger(__name__)
 
 
 class Website(models.Model):
@@ -27,9 +33,28 @@ class Website(models.Model):
         if self.id not in cache:
             campaign = empty
             if self._raffle_is_homepage():
-                campaign = self.env["raffle.campaign"]._open_campaign(self)
+                campaign = self._raffle_search_banner(empty)
             cache[self.id] = campaign
         return cache[self.id]
+
+    def _raffle_search_banner(self, empty):
+        """Open campaign that is NOT listed on the raffles page.
+
+        A listed campaign is reached through ``/sorteos``, so it never takes
+        the homepage banner. This runs on EVERY homepage: when the code is
+        deployed a moment before its schema (new columns missing), the page
+        must still render, so the search is isolated in a savepoint and a
+        missing column only costs the banner, with one warning.
+        """
+        try:
+            with self.env.cr.savepoint():
+                return self.env["raffle.campaign"]._open_campaign(self, hub=False)
+        except errors.UndefinedColumn:
+            _logger.warning(
+                "raffle.campaign schema is not up to date: banner skipped "
+                "until the module is upgraded."
+            )
+            return empty
 
     def _raffle_is_homepage(self):
         path = request.httprequest.path
