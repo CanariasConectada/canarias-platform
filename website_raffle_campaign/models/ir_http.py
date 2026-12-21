@@ -9,6 +9,16 @@ class IrHttp(models.AbstractModel):
     _inherit = "ir.http"
 
     @classmethod
+    def _raffle_localized(cls, path):
+        """``path`` with the language prefix of the request kept.
+
+        Built by hand: ``_url_localized`` leaves unrouted paths bare.
+        """
+        if request.lang != cls._get_default_lang():
+            return f"/{request.lang.url_code}{path}"
+        return path
+
+    @classmethod
     def _serve_fallback(cls):
         """Serve a campaign at its short path (``/ticketaso``).
 
@@ -37,11 +47,9 @@ class IrHttp(models.AbstractModel):
                 ]
             ):
                 if path in campaign._alias_list():
-                    target = campaign.short_path
-                    # Built by hand: _url_localized leaves unrouted paths bare.
-                    if request.lang != cls._get_default_lang():
-                        target = f"/{request.lang.url_code}{target}"
-                    return request.redirect(target, code=301)
+                    return request.redirect(
+                        cls._raffle_localized(campaign.short_path), code=301
+                    )
         response = super()._serve_fallback()
         if response:
             return response
@@ -52,6 +60,12 @@ class IrHttp(models.AbstractModel):
         )
         if not campaign:
             return response
+        if campaign.hub_visible and campaigns._hub_view_available():
+            # Listed on the raffles page: that page is the entry point. Only
+            # while its template exists, else the landing keeps serving.
+            return request.redirect(
+                cls._raffle_localized(f"/sorteos#{campaign.slug}"), code=302
+            )
         from ..controllers.main import RaffleController
 
         response = RaffleController()._render_landing(campaign)
