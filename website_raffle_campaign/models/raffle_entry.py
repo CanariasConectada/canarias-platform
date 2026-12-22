@@ -5,6 +5,11 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
 ANONYMIZED_NAME = "[anonymized]"
+KINGS = [
+    ("melchor", "Melchor"),
+    ("gaspar", "Gaspar"),
+    ("baltasar", "Baltasar"),
+]
 
 
 class RaffleEntry(models.Model):
@@ -73,10 +78,28 @@ class RaffleEntry(models.Model):
     anonymized = fields.Boolean(readonly=True, copy=False)
     # 1 = winner, 2.. = alternates in order, 0 = not drawn
     draw_rank = fields.Integer(readonly=True, copy=False)
+    # Committee winners: one entry per king, chosen by hand by an administrator.
+    king = fields.Selection(
+        KINGS,
+        readonly=True,
+        copy=False,
+        tracking=True,
+        help="Set by the committee, one entry per king and campaign.",
+    )
+    selected_by = fields.Many2one("res.users", readonly=True, copy=False)
+    selected_at = fields.Datetime(readonly=True, copy=False)
+    winner_mode = fields.Selection(related="campaign_id.winner_mode")
+    campaign_state = fields.Selection(
+        related="campaign_id.state", string="Campaign State"
+    )
 
     _checksum_per_campaign = models.Constraint(
         "UNIQUE (campaign_id, receipt_checksum)",
         "This receipt is already registered in the campaign.",
+    )
+    _king_per_campaign = models.UniqueIndex(
+        "(campaign_id, king) WHERE king IS NOT NULL",
+        "This king already has a winning entry in the campaign.",
     )
 
     # ------------------------------------------------------------------
@@ -137,6 +160,22 @@ class RaffleEntry(models.Model):
             if not entry.anonymized and not (entry.is_adult and entry.terms_accepted):
                 raise ValidationError(_("Both consent boxes must be ticked."))
 
+    @api.constrains("king")
+    def _check_king(self):
+        for entry in self.filtered("king"):
+            campaign = entry.campaign_id
+            if campaign.winner_mode != "committee":
+                raise ValidationError(
+                    _("Only a committee campaign can have kings (%s).", campaign.name)
+                )
+            if entry.state != "valid" or entry.anonymized:
+                raise ValidationError(
+                    _(
+                        "Only a valid, not anonymized entry can be crowned (%s).",
+                        entry.reference,
+                    )
+                )
+
     # ------------------------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
@@ -155,6 +194,8 @@ class RaffleEntry(models.Model):
             raise UserError(
                 _("The draw is done: reset it before editing the entries' review.")
             )
+        if "king" in vals and self.filtered(lambda e: e.campaign_id.state == "drawn"):
+            raise UserError(_("The draw is done: reset it before changing the kings."))
         touched = bool(keys & set(vals))
         before = self._duplicate_groups() if touched else self.browse()
         result = super().write(vals)
@@ -207,6 +248,48 @@ class RaffleEntry(models.Model):
 
     def action_reset_pending(self):
         self.write({"state": "pending", "reject_reason": False})
+
+    def action_set_king(self, king=None):
+        """Crown this entry (buttons pass the king through the context).
+
+        Who may press it is decided by the ``groups`` of the buttons: this is
+        an administrator-only action, exactly like the draw.
+        """
+        self.ensure_one()
+        king = king or self.env.context.get("king")
+        if king not in dict(KINGS):
+            raise UserError(_("Pick one of the three kings."))
+        campaign = self.campaign_id
+        if campaign.state != "closed":
+            raise UserError(_("Kings are chosen while the campaign is closed."))
+        holder = self.search(
+            [
+                ("campaign_id", "=", campaign.id),
+                ("king", "=", king),
+                ("id", "!=", self.id),
+            ],
+            limit=1,
+        )
+        if holder:
+            raise UserError(
+                _(
+                    "%(king)s is already assigned to %(ref)s: clear it first.",
+                    king=dict(KINGS)[king],
+                    ref=holder.reference,
+                )
+            )
+        self.write(
+            {
+                "king": king,
+                "selected_by": self.env.user.id,
+                "selected_at": fields.Datetime.now(),
+            }
+        )
+
+    def action_clear_king(self):
+        if any(e.campaign_id.state != "closed" for e in self):
+            raise UserError(_("Kings are changed while the campaign is closed."))
+        self.write({"king": False, "selected_by": False, "selected_at": False})
 
     def action_reject_wizard(self):
         return {

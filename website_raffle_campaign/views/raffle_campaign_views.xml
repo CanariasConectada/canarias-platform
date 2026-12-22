@@ -35,8 +35,12 @@
                     <button name="action_close" type="object" string="Close" class="btn-primary"
                             invisible="state != 'open'"/>
                     <button name="action_draw" type="object" string="Draw winner" class="btn-primary"
-                            invisible="state != 'closed'"
+                            invisible="state != 'closed' or winner_mode == 'committee'"
                             confirm="The draw cannot be run twice. Continue?"/>
+                    <button name="action_confirm_committee" type="object" string="Confirm committee winners"
+                            class="btn-primary" groups="base.group_system"
+                            invisible="state != 'closed' or winner_mode != 'committee'"
+                            confirm="This closes the committee decision: one winner per marked king. Continue?"/>
                     <button name="action_reopen" type="object" string="Re-open"
                             invisible="state != 'closed'"/>
                     <button name="action_set_draft" type="object" string="Back to draft"
@@ -118,7 +122,8 @@
                                 <field name="ask_amount"/>
                                 <field name="ask_wish"/>
                                 <field name="min_amount"/>
-                                <field name="alternate_count"/>
+                                <field name="winner_mode"/>
+                                <field name="alternate_count" invisible="winner_mode == 'committee'"/>
                             </group>
                         </page>
                         <page string="Merchants" name="merchants">
@@ -142,6 +147,7 @@
                                     <field name="merchant_id"/>
                                     <field name="purchase_date"/>
                                     <field name="amount_label" string="Amount"/>
+                                    <field name="king" optional="show"/>
                                     <field name="state" widget="badge"/>
                                 </list>
                             </field>
@@ -149,7 +155,7 @@
                         <page string="Draw" name="draw">
                             <group>
                                 <group>
-                                    <field name="winner_entry_id"/>
+                                    <field name="winner_entry_id" invisible="winner_mode == 'committee'"/>
                                     <field name="drawn_by"/>
                                     <field name="drawn_at"/>
                                     <field name="draw_candidates_hash"/>
@@ -157,8 +163,8 @@
                             </group>
                             <separator string="Candidates at draw time"/>
                             <field name="draw_candidates_snapshot"/>
-                            <separator string="Alternates (in order)"/>
-                            <field name="alternate_entry_ids">
+                            <separator string="Alternates (in order)" invisible="winner_mode == 'committee'"/>
+                            <field name="alternate_entry_ids" invisible="winner_mode == 'committee'">
                                 <list>
                                     <field name="draw_rank"/>
                                     <field name="reference"/>

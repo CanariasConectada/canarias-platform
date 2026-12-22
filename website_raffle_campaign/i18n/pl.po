@@ -456,3 +456,143 @@ msgstr "Już wkrótce! Losowanie rozpoczyna się"
 #: model_terms:ir.ui.view,arch_db:website_raffle_campaign.thanks
 msgid "¡Participación registrada!"
 msgstr "Uczestnictwo zarejestrowane!"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Random draw"
+msgstr "Losowanie"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Committee choice"
+msgstr "Wybór komisji"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Winner Mode"
+msgstr "Tryb zwycięzcy"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "King"
+msgstr "Król"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Selected By"
+msgstr "Wybrane przez"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Selected At"
+msgstr "Wybrane dnia"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Kings"
+msgstr "Królowie"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Random: the system draws a winner and alternates. Committee: an administrator marks one valid entry per king (up to three), no alternates."
+msgstr "Losowo: system losuje zwycięzcę i rezerwowych. Komisja: administrator zaznacza jedno ważne zgłoszenie na króla (do trzech), bez rezerwowych."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Set by the committee, one entry per king and campaign."
+msgstr "Ustawiane przez komisję, jedno zgłoszenie na króla i kampanię."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "This king already has a winning entry in the campaign."
+msgstr "Ten król ma już zwycięskie zgłoszenie w kampanii."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Only a committee campaign can have kings (%s)."
+msgstr "Tylko kampania komisji może mieć królów (%s)."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Only a valid, not anonymized entry can be crowned (%s)."
+msgstr "Ukoronować można tylko ważne, niezanonimizowane zgłoszenie (%s)."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "The draw is done: reset it before changing the kings."
+msgstr "Losowanie zostało wykonane: zresetuj je przed zmianą królów."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Pick one of the three kings."
+msgstr "Wybierz jednego z trzech królów."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Kings are chosen while the campaign is closed."
+msgstr "Królów wybiera się, gdy kampania jest zamknięta."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "%(king)s is already assigned to %(ref)s: clear it first."
+msgstr "%(king)s jest już przypisany do %(ref)s: najpierw go usuń."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Kings are changed while the campaign is closed."
+msgstr "Królów zmienia się, gdy kampania jest zamknięta."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "This campaign is decided by the committee: mark the kings and confirm."
+msgstr "Ta kampania jest rozstrzygana przez komisję: zaznacz królów i potwierdź."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Committee result RESET by %(user)s. The kings are kept: %(kings)s."
+msgstr "Wynik komisji ZRESETOWANY przez %(user)s. Królowie zostają zachowani: %(kings)s."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Only a committee campaign is confirmed this way."
+msgstr "Tylko kampanię komisji potwierdza się w ten sposób."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Close the campaign before confirming the winners."
+msgstr "Zamknij kampanię przed potwierdzeniem zwycięzców."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Mark at least one king on a valid entry first."
+msgstr "Najpierw zaznacz co najmniej jednego króla na ważnym zgłoszeniu."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Void kings dropped (their entry is no longer valid): %(kings)s."
+msgstr "Unieważnieni królowie (ich zgłoszenie nie jest już ważne): %(kings)s."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Committee winners confirmed by %(user)s: %(kings)s."
+msgstr "Zwycięzcy komisji potwierdzeni przez %(user)s: %(kings)s."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Confirm committee winners"
+msgstr "Potwierdź zwycięzców komisji"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "This closes the committee decision: one winner per marked king. Continue?"
+msgstr "To zamyka decyzję komisji: jeden zwycięzca na zaznaczonego króla. Kontynuować?"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Remove king"
+msgstr "Usuń króla"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Campaign State"
+msgstr "Status kampanii"
