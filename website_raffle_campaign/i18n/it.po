@@ -17,9 +17,74 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid ""
+".\n"
+"                Guarda tus tickets de compra a partir de esa fecha."
+msgstr ""
+".\n"
+"                Conserva gli scontrini di acquisto a partire da quella data."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "<option value=\"\">Elige un comercio...</option>"
+msgstr "<option value=\"\">Scegli un negozio...</option>"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "<small>Compras</small>"
+msgstr "<small>Acquisti</small>"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "<small>Participa</small>"
+msgstr "<small>Partecipa</small>"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "<small>Sorteo</small>"
+msgstr "<small>Estrazione</small>"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid ""
+"<span class=\"o_raffle_submit_label\">Registrar mi ticket</span>\n"
+"                <span class=\"o_raffle_submit_busy d-none\">\n"
+"                    <span class=\"spinner-border spinner-border-sm\" role=\"status\" aria-hidden=\"true\"/>\n"
+"                    Enviando…\n"
+"                </span>"
+msgstr ""
+"<span class=\"o_raffle_submit_label\">Registra il mio scontrino</span>\n"
+"                <span class=\"o_raffle_submit_busy d-none\">\n"
+"                    <span class=\"spinner-border spinner-border-sm\" role=\"status\" aria-hidden=\"true\"/>\n"
+"                    Invio…\n"
+"                </span>"
+
+#. module: website_raffle_campaign
 #: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__ask_wish
-msgid "Add one required free-text question to the form: what the shopper would like to win."
-msgstr "Aggiunge al modulo una domanda obbligatoria a testo libero: che cosa vorrebbe vincere la persona partecipante."
+msgid ""
+"Add one required free-text question to the form: what the shopper would like"
+" to win."
+msgstr ""
+"Aggiunge al modulo una domanda obbligatoria a testo libero: che cosa "
+"vorrebbe vincere la persona partecipante."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Adjunta una foto de tu ticket."
+msgstr "Allega una foto del tuo scontrino."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "Bases legales del sorteo"
+msgstr "Regolamento dell'estrazione"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Cerrar"
+msgstr "Chiudi"
 
 #. module: website_raffle_campaign
 #: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__close_datetime
@@ -27,19 +92,250 @@ msgid "Close Datetime"
 msgstr "Data e ora di chiusura"
 
 #. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Comercio donde compraste *"
+msgstr "Negozio dove hai acquistato *"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Correo electrónico *"
+msgstr "Indirizzo e-mail *"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "Cómo participar"
+msgstr "Come partecipare"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Debe superar"
+msgstr "Deve superare"
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Debes aceptar las bases legales para participar."
+msgstr "Debes aceptar las regolamento para participar."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Debes ser mayor de 18 años para participar."
+msgstr "Devi avere più di 18 anni per partecipare."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "El archivo es demasiado grande (máximo 10 MB)."
+msgstr "Il file è troppo grande (massimo 10 MB)."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "El correo electrónico no es válido."
+msgstr "L'indirizzo e-mail non è valido."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "El importe no es válido."
+msgstr "L'importo non è valido."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.ended
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.thanks
+msgid "El sorteo está previsto para el"
+msgstr "L'estrazione è prevista per il"
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "El teléfono debe tener entre 9 y 15 cifras."
+msgstr "Il numero di telefono deve avere tra 9 e 15 cifre."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Elige un comercio de la lista."
+msgstr "Scegli un negozio dall'elenco."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Escribe tu deseo (entre %(min)s y %(max)s caracteres)."
+msgstr "Scrivi il tuo desiderio (tra %(min)s e %(max)s caratteri)."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Escribe tu deseo *"
+msgstr "Scrivi il tuo desiderio *"
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Este ticket ya está registrado."
+msgstr "Questo scontrino è già registrato."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Fecha de compra *"
+msgstr "Data di acquisto *"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Foto del ticket *"
+msgstr "Foto dello scontrino *"
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "Has alcanzado el máximo de participaciones con este correo."
+msgstr ""
+"Hai raggiunto il numero massimo di partecipazioni con questo indirizzo "
+"e-mail."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Haz una foto o sube la imagen del ticket"
+msgstr "Scatta una foto o carica l'immagine dello scontrino"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "He leído y acepto las"
+msgstr "Ho letto e accetto il"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Importe del ticket *"
+msgstr "Importo dello scontrino *"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "JPG, PNG, WEBP, HEIC o PDF, máximo"
+msgstr "JPG, PNG, WEBP, HEIC o PDF, massimo"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "La campaña empieza el"
+msgstr "La campagna inizia il"
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "La compra debe haberse hecho entre el %(start)s y el %(end)s."
+msgstr ""
+"L'acquisto deve essere stato effettuato tra il %(start)s e il %(end)s."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "La fecha de compra no es válida."
+msgstr "La data di acquisto non è valida."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.ended
+msgid "La participación en"
+msgstr "La partecipazione a"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid ""
+"La participación en esta campaña ya ha terminado. Gracias por acompañarnos."
+msgstr ""
+"La partecipazione a questa campagna è terminata. Grazie per averci "
+"accompagnato."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "La participación no está abierta en este momento."
+msgstr "La partecipazione non è aperta al momento."
+
+#. module: website_raffle_campaign
 #: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__hub_visible
 msgid "Listed on the raffles page"
 msgstr "Mostra nella pagina delle estrazioni"
 
 #. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid ""
+"MB. Que se vean\n"
+"                                el comercio, la fecha y el importe."
+msgstr "MB. Devono essere leggibili il negozio, la data e l'importo."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "No rellenar este campo"
+msgstr "Non compilare questo campo"
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "No se ha podido leer la imagen del ticket."
+msgstr "Non è stato possibile leggere l'immagine dello scontrino."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "No se ha podido registrar la participación."
+msgstr "Non è stato possibile registrare la partecipazione."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Nombre y apellidos *"
+msgstr "Nome e cognome *"
+
+#. module: website_raffle_campaign
 #: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__close_datetime
-msgid "Optional closing moment (stored in UTC, read as Canary Islands time in the form). From this instant on nobody can enter, even if the last day has not ended. Empty: the campaign closes with its last day."
-msgstr "Momento di chiusura facoltativo (salvato in UTC, letto come ora delle Canarie nel modulo). Da quell'istante nessuno può più partecipare, anche se l'ultimo giorno non è finito. Vuoto: la campagna si chiude con il suo ultimo giorno."
+msgid ""
+"Optional closing moment (stored in UTC, read as Canary Islands time in the "
+"form). From this instant on nobody can enter, even if the last day has not "
+"ended. Empty: the campaign closes with its last day."
+msgstr ""
+"Momento di chiusura facoltativo (salvato in UTC, letto come ora delle "
+"Canarie nel modulo). Da quell'istante nessuno può più partecipare, anche se "
+"l'ultimo giorno non è finito. Vuoto: la campagna si chiude con il suo ultimo"
+" giorno."
 
 #. module: website_raffle_campaign
 #: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__sequence
 msgid "Order of the cards on the raffles page."
 msgstr "Ordine delle schede nella pagina delle estrazioni."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+msgid "Participación cerrada"
+msgstr "Partecipazione chiusa"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+msgid "Participación cerrada. Gracias por acompañarnos."
+msgstr "Partecipazione chiusa. Grazie per averci accompagnato."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.raffle_entry_view_form
+msgid "Participant"
+msgstr "Partecipant"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+msgid "Participar"
+msgstr "Partecipa"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid ""
+"Puede ser uno o varios productos de hasta 100 € y el comercio local donde quieres comprarlos.\n"
+"                    Por ejemplo: «quiero unas playeras Nike blancas del Comercio Deportes Guanarteme»."
+msgstr ""
+"Possono essere uno o più prodotti fino a 100 € e il negozio locale in cui vorresti acquistarli.\n"
+"                    Per esempio: «vorrei delle scarpe Nike bianche del negozio Deportes Guanarteme»."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Quitar archivo"
+msgstr "Rimuovi il file"
 
 #. module: website_raffle_campaign
 #: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__sequence
@@ -48,14 +344,79 @@ msgstr "Sequenza"
 
 #. module: website_raffle_campaign
 #: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__hub_visible
-msgid "Show this campaign on the shared /sorteos page. A listed campaign never feeds the homepage banner: the page itself is the entry point."
-msgstr "Mostra questa campagna nella pagina condivisa /sorteos. Una campagna elencata non occupa mai il banner della home: la pagina stessa è il punto di ingresso."
+msgid ""
+"Show this campaign on the shared /sorteos page. A listed campaign never "
+"feeds the homepage banner: the page itself is the entry point."
+msgstr ""
+"Mostra questa campagna nella pagina condivisa /sorteos. Una campagna "
+"elencata non occupa mai il banner della home: la pagina stessa è il punto di"
+" ingresso."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+msgid "Sorteos"
+msgstr "Estrazioni"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Soy mayor de 18 años."
+msgstr "Ho più di 18 anni."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Teléfono *"
+msgstr "Telefono *"
 
 #. module: website_raffle_campaign
 #. odoo-python
 #: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
-msgid "The closing moment (%(close)s) must fall between the start date (%(start)s) and the end date (%(end)s)."
-msgstr "Il momento di chiusura (%(close)s) deve cadere tra la data di inizio (%(start)s) e la data di fine (%(end)s)."
+msgid ""
+"The closing moment (%(close)s) must fall between the start date (%(start)s) "
+"and the end date (%(end)s)."
+msgstr ""
+"Il momento di chiusura (%(close)s) deve cadere tra la data di inizio "
+"(%(start)s) e la data di fine (%(end)s)."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Tu compra"
+msgstr "Il tuo acquisto"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Tu deseo"
+msgstr "Il tuo desiderio"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.thanks
+msgid "Tu número de participación"
+msgstr "Il tuo numero di partecipazione"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Tus datos"
+msgstr "I tuoi dati"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "Vista previa del ticket"
+msgstr "Anteprima dello scontrino"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "Vista previa: la campaña está en borrador"
+msgstr "Anteprima: la campagna è ancora una bozza"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.terms
+msgid "Volver a la campaña"
+msgstr "Torna alla campagna"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.thanks
+msgid "Volver a la portada"
+msgstr "Torna alla home page"
 
 #. module: website_raffle_campaign
 #: model_terms:ir.ui.view,arch_db:website_raffle_campaign.raffle_entry_view_form
@@ -66,3 +427,38 @@ msgstr "Desiderio"
 #: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_entry__wish_text
 msgid "Wish Text"
 msgstr "Testo del desiderio"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.entry_form
+msgid "bases legales"
+msgstr "regolamento"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.landing
+msgid "de más de"
+msgstr "di più di"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.ended
+msgid ""
+"ha finalizado.\n"
+"                                    Gracias por participar."
+msgstr ""
+"è terminata.\n"
+"                                    Grazie per aver partecipato."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+msgid "¡Muy pronto!"
+msgstr "Presto!"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.coming_soon
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.hub
+msgid "¡Muy pronto! El sorteo empieza el"
+msgstr "Presto! L'estrazione inizia il"
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.thanks
+msgid "¡Participación registrada!"
+msgstr "Partecipazione registrata!"

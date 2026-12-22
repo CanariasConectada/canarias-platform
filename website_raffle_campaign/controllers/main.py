@@ -110,9 +110,62 @@ class RaffleController(http.Controller):
         response.headers["Cache-Control"] = "no-cache"
         return response
 
+    def _hub_cards(self, selected=None, values=None, error=None):
+        """One dict per campaign listed on the raffles page.
+
+        ``mode`` is what the panel shows: the entry ``form`` while open (admins
+        always get it, as on the landing), else the ``soon`` or ``ended``
+        message. Values and error only go to the panel being corrected.
+        """
+        admin = self._is_admin()
+        today = request.env["raffle.campaign"]._raffle_today()
+        cards = []
+        for campaign in request.env["raffle.campaign"]._hub_campaigns(request.website):
+            phase = campaign._public_phase()
+            own = campaign.slug == selected
+            cards.append(
+                {
+                    "campaign": campaign,
+                    "phase": phase,
+                    "mode": "form" if phase == "open" or admin else phase,
+                    "preview": admin and campaign.state == "draft",
+                    "selected": own,
+                    "is_open": campaign._is_open(),
+                    "not_started": today < campaign.date_start,
+                    "start_label": self._long_date(campaign.date_start),
+                    "end_label": self._long_date(campaign.date_end),
+                    "merchants": self._merchants(campaign),
+                    "values": (values or {}) if own else {},
+                    "error": error if own else None,
+                }
+            )
+        return cards
+
+    def _render_hub(self, selected=None, values=None, error=None):
+        if not request.env["raffle.campaign"]._hub_view_available():
+            raise NotFound()
+        cards = self._hub_cards(selected, values, error)
+        if not cards:
+            raise NotFound()
+        response = request.render(
+            "website_raffle_campaign.hub",
+            {
+                "cards": cards,
+                "selected": selected,
+                "max_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
+            },
+        )
+        # Phases change by the clock: never let a proxy or browser keep it.
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
     # ------------------------------------------------------------------
     # Public pages
     # ------------------------------------------------------------------
+    @http.route("/sorteos", type="http", auth="public", website=True, sitemap=False)
+    def hub(self, **kwargs):
+        return self._render_hub()
+
     @http.route(
         "/sorteo/<string:slug>",
         type="http",
@@ -217,6 +270,7 @@ class RaffleController(http.Controller):
             "participant_name": form.get("participant_name"),
             "email": form.get("email"),
             "phone": form.get("phone"),
+            "wish_text": form.get("wish_text"),
             "merchant_id": form.get("merchant_id"),
             "amount": form.get("amount"),
             "purchase_date": form.get("purchase_date"),
@@ -233,6 +287,10 @@ class RaffleController(http.Controller):
                 upload = (storage.filename, content)
             entry = campaign._submit_entry(data, upload, self._client_ip())
         except UserError as exc:
+            if form.get("raffle_origin") == "hub" and campaign._hub_view_available():
+                return self._render_hub(
+                    selected=campaign.slug, values=kept, error=str(exc)
+                )
             return self._render_landing(campaign, values=kept, error=str(exc))
         refs = request.session.get(SESSION_KEY, [])
         request.session[SESSION_KEY] = (refs + [entry.reference])[-5:]

@@ -963,3 +963,20 @@ class TestRaffleMigration150(RaffleCommon):
     def test_fresh_install_has_nothing_to_report(self):
         with self.assertNoLogs("odoo.upgrade.website_raffle_campaign", "INFO"):
             self._migrate()(self.env.cr, False)
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleHubHelpers(RaffleCommon):
+    def test_dom_suffix_is_a_valid_identifier_tail(self):
+        self.assertEqual(self.campaign._dom_suffix(), "test_raffle")
+        other = self.campaign.copy({"slug": "reyes-magos", "short_path": False})
+        self.assertEqual(other._dom_suffix(), "reyes_magos")
+
+    def test_hub_view_availability_follows_the_template(self):
+        Campaign = self.env["raffle.campaign"]
+        self.assertTrue(Campaign._hub_view_available())
+        self.env.ref("website_raffle_campaign.hub").unlink()
+        self.assertFalse(Campaign._hub_view_available())
+        # Whoever asks, public users included, gets the same answer.
+        public = self.env.ref("base.public_user")
+        self.assertFalse(Campaign.with_user(public)._hub_view_available())

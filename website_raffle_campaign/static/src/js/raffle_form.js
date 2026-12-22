@@ -20,6 +20,9 @@ export class RaffleForm extends Interaction {
         ".o_raffle_file_clear": {
             "t-on-click": this.onClear,
         },
+        ".o_raffle_wish": {
+            "t-on-input": this.onWishInput,
+        },
         _window: {
             // Coming back with the back button must not leave a dead button.
             "t-on-pageshow": this.resetButton,
@@ -50,6 +53,15 @@ export class RaffleForm extends Interaction {
         return bytes >= MB
             ? `${(bytes / MB).toFixed(1)} MB`
             : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    /**
+     * A wish of only blanks satisfies ``required``; reject it like the server.
+     */
+    onWishInput(ev) {
+        const wish = ev.target;
+        const min = parseInt(wish.getAttribute("minlength"), 10) || 1;
+        wish.setCustomValidity(wish.value.trim().length < min ? wish.dataset.tooShort : "");
     }
 
     onFileChange() {

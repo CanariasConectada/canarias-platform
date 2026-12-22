@@ -567,3 +567,123 @@
         margin-top: 0.5rem;
     }
 }
+
+// ---------------------------------------------------------------------------
+// Raffles hub (/sorteos): a card index and every campaign as its own panel.
+// Plain values only (no min()/max()/clamp()).
+// ---------------------------------------------------------------------------
+.o_raffle_hub {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+
+    .o_raffle_hub_title {
+        text-align: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .o_raffle_hub_cards {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .o_raffle_hub_card {
+        display: flex;
+        flex-direction: column;
+        width: 220px;
+        max-width: 100%;
+        overflow: hidden;
+        color: inherit;
+        text-decoration: none;
+        background: #fff;
+        border: 2px solid rgba(0, 0, 0, 0.08);
+        border-radius: 0.75rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--raffle-accent, #b3122e);
+            box-shadow: 0 0.25rem 1rem var(--raffle-accent-soft, rgba(179, 18, 46, 0.1));
+            color: inherit;
+        }
+
+        &:focus-visible {
+            outline: 3px solid var(--raffle-accent, #b3122e);
+            outline-offset: 2px;
+        }
+
+        &.o_raffle_hub_card_soon,
+        &.o_raffle_hub_card_ended {
+            opacity: 0.85;
+        }
+    }
+
+    // The artwork keeps a fixed frame whatever its own proportions.
+    .o_raffle_hub_poster_frame {
+        display: block;
+        width: 100%;
+        aspect-ratio: 0.75;
+        overflow: hidden;
+        background: var(--raffle-accent-soft, rgba(179, 18, 46, 0.1));
+        border-radius: 0.5rem;
+    }
+
+    .o_raffle_hub_poster {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .o_raffle_hub_card_body {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.75rem;
+    }
+
+    .o_raffle_hub_card_name {
+        font-weight: 700;
+        line-height: 1.25;
+    }
+
+    .o_raffle_hub_card_dates {
+        font-size: 0.85rem;
+        color: #5f5f5f;
+    }
+
+    .o_raffle_hub_badge {
+        align-self: flex-start;
+        padding: 0.15rem 0.7rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #2b1a1f;
+        background: #e9e9e9;
+        border-radius: 50rem;
+    }
+
+    .o_raffle_hub_badge_open {
+        color: var(--raffle-on-accent, #fff);
+        background: var(--raffle-accent, #b3122e);
+    }
+
+    // Every campaign is a panel of its own, told apart by a rule and its accent.
+    .o_raffle_hub_panel {
+        --raffle-accent-deep: var(--raffle-accent, #b3122e);
+        margin-top: 2.5rem;
+        padding-top: 2rem;
+        border-top: 4px solid var(--raffle-accent, #b3122e);
+        scroll-margin-top: 1rem;
+
+        .o_raffle_title {
+            color: var(--raffle-accent, #b3122e);
+        }
+    }
+
+    .o_raffle_hub_poster_frame_big {
+        max-width: 420px;
+        margin: 0 auto;
+    }
+}

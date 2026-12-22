@@ -557,6 +557,23 @@ class RaffleCampaign(models.Model):
                 return "open"
         return "ended"
 
+    def _dom_suffix(self):
+        """The slug as an identifier tail, to keep DOM ids unique per campaign."""
+        self.ensure_one()
+        return self.slug.replace("-", "_")
+
+    @api.model
+    def _hub_view_available(self):
+        """Whether the raffles page template exists.
+
+        Every hub behaviour (the ``/sorteos`` route, the short path redirect)
+        hangs on it, so a deleted view degrades to the plain landing pages.
+        """
+        view = self.sudo().env.ref(
+            "website_raffle_campaign.hub", raise_if_not_found=False
+        )
+        return bool(view and view.exists())
+
     def _public_entry_path(self):
         """Where a visitor enters this campaign: short path or ``/sorteo/<slug>``."""
         self.ensure_one()

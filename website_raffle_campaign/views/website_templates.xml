@@ -104,10 +104,6 @@
                         </div>
                         <div t-attf-class="#{'col-lg-7' if campaign.banner_image else 'col-lg-8'}">
                             <div class="o_raffle_card">
-                                <div t-if="error" class="alert alert-danger alert-dismissible fade show" role="alert">
-                                    <span t-out="error"/>
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"/>
-                                </div>
                                 <h1 t-if="campaign.banner_image or show_top_banner" class="o_raffle_title" t-out="campaign.name"/>
                                 <ul class="o_raffle_chips list-unstyled">
                                     <li t-if="campaign.banner_image or show_top_banner" class="o_raffle_chip">
@@ -133,145 +129,7 @@
                                     </li>
                                 </ul>
 
-                                <div t-if="not is_open" class="alert alert-info" role="status">
-                                    <t t-if="not_started">
-                                        La campaña empieza el <strong t-out="start_label"/>.
-                                        Guarda tus tickets de compra a partir de esa fecha.
-                                    </t>
-                                    <t t-else="">
-                                        La participación en esta campaña ya ha terminado. Gracias por acompañarnos.
-                                    </t>
-                                </div>
-
-                                <form t-if="is_open" t-attf-action="/sorteo/#{campaign.slug}/submit" method="post"
-                                      enctype="multipart/form-data" class="o_raffle_form"
-                                      t-att-data-max-mb="max_mb">
-                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                                    <div class="d-none" aria-hidden="true">
-                                        <label for="raffle_website_url">No rellenar este campo</label>
-                                        <input type="text" id="raffle_website_url" name="website_url"
-                                               tabindex="-1" autocomplete="off"/>
-                                    </div>
-
-                                    <fieldset class="o_raffle_group">
-                                        <legend class="o_raffle_legend">Tus datos</legend>
-                                        <div class="row g-3">
-                                            <div class="col-12">
-                                                <label for="raffle_name" class="form-label">Nombre y apellidos *</label>
-                                                <input type="text" id="raffle_name" name="participant_name"
-                                                       class="form-control" required="required" maxlength="120"
-                                                       autocomplete="name"
-                                                       t-att-value="values.get('participant_name')"/>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label for="raffle_email" class="form-label">Correo electrónico *</label>
-                                                <input type="email" id="raffle_email" name="email"
-                                                       class="form-control" required="required"
-                                                       autocomplete="email" inputmode="email"
-                                                       t-att-value="values.get('email')"/>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label for="raffle_phone" class="form-label">Teléfono *</label>
-                                                <input type="tel" id="raffle_phone" name="phone"
-                                                       class="form-control" required="required" maxlength="30"
-                                                       autocomplete="tel" inputmode="tel"
-                                                       t-att-value="values.get('phone')"/>
-                                            </div>
-                                        </div>
-                                    </fieldset>
-
-                                    <fieldset class="o_raffle_group">
-                                        <legend class="o_raffle_legend">Tu compra</legend>
-                                        <div class="row g-3">
-                                            <div t-if="campaign.ask_merchant" class="col-12">
-                                                <label for="raffle_merchant" class="form-label">Comercio donde compraste *</label>
-                                                <select id="raffle_merchant" name="merchant_id" class="form-select" required="required">
-                                                    <option value="">Elige un comercio...</option>
-                                                    <t t-foreach="merchants" t-as="merchant">
-                                                        <option t-att-value="merchant[0]"
-                                                                t-att-selected="'selected' if str(merchant[0]) == values.get('merchant_id') else None"
-                                                                t-out="merchant[1]"/>
-                                                    </t>
-                                                </select>
-                                            </div>
-                                            <div t-if="campaign.ask_amount" class="col-md-6">
-                                                <label for="raffle_amount" class="form-label">Importe del ticket *</label>
-                                                <div class="input-group">
-                                                    <input type="text" inputmode="decimal" id="raffle_amount" name="amount"
-                                                           class="form-control" required="required"
-                                                           autocomplete="off" aria-describedby="raffle_amount_hint"
-                                                           t-att-value="values.get('amount')"/>
-                                                    <span class="input-group-text" aria-hidden="true">€</span>
-                                                </div>
-                                                <div id="raffle_amount_hint" class="form-text">
-                                                    Debe superar <t t-out="'%g' % campaign.min_amount"/> €.
-                                                </div>
-                                            </div>
-                                            <div t-attf-class="#{'col-md-6' if campaign.ask_amount else 'col-12'}">
-                                                <label for="raffle_date" class="form-label">Fecha de compra *</label>
-                                                <input type="date" id="raffle_date" name="purchase_date"
-                                                       class="form-control" required="required"
-                                                       t-att-min="campaign.date_start.isoformat()"
-                                                       t-att-max="campaign.date_end.isoformat()"
-                                                       t-att-value="values.get('purchase_date')"/>
-                                            </div>
-                                            <div class="col-12">
-                                                <span class="form-label d-block" id="raffle_receipt_label">Foto del ticket *</span>
-                                                <div class="o_raffle_drop">
-                                                    <input type="file" id="raffle_receipt" name="receipt"
-                                                           class="o_raffle_file" required="required"
-                                                           aria-labelledby="raffle_receipt_label raffle_receipt_title"
-                                                           aria-describedby="raffle_receipt_hint"
-                                                           data-too-big="El archivo supera el tamaño máximo permitido."
-                                                           accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.heic"/>
-                                                    <i class="fa fa-camera o_raffle_drop_icon" aria-hidden="true"/>
-                                                    <span id="raffle_receipt_title" class="o_raffle_drop_title">
-                                                        Haz una foto o sube la imagen del ticket
-                                                    </span>
-                                                    <span id="raffle_receipt_hint" class="o_raffle_drop_hint">
-                                                        JPG, PNG, WEBP, HEIC o PDF, máximo <t t-out="max_mb"/> MB. Que se vean
-                                                        el comercio, la fecha y el importe.
-                                                    </span>
-                                                </div>
-                                                <div class="o_raffle_preview d-none" aria-live="polite">
-                                                    <img class="o_raffle_thumb d-none" alt="Vista previa del ticket"/>
-                                                    <span class="o_raffle_file_meta">
-                                                        <span class="o_raffle_file_name"/>
-                                                        <small class="o_raffle_file_size text-muted"/>
-                                                    </span>
-                                                    <button type="button" class="btn-close o_raffle_file_clear" aria-label="Quitar archivo"/>
-                                                </div>
-                                                <div class="o_raffle_file_error text-danger small mt-1 d-none" role="alert"/>
-                                            </div>
-                                        </div>
-                                    </fieldset>
-
-                                    <div class="o_raffle_consent">
-                                        <div class="form-check">
-                                            <input type="checkbox" class="form-check-input" id="raffle_adult"
-                                                   name="is_adult" value="1" required="required"/>
-                                            <label class="form-check-label" for="raffle_adult">
-                                                Soy mayor de 18 años.
-                                            </label>
-                                        </div>
-                                        <div class="form-check">
-                                            <input type="checkbox" class="form-check-input" id="raffle_terms"
-                                                   name="terms_accepted" value="1" required="required"/>
-                                            <label class="form-check-label" for="raffle_terms">
-                                                He leído y acepto las
-                                                <a t-attf-href="/sorteo/#{campaign.slug}/bases" target="_blank" rel="noopener">bases legales</a>.
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <button type="submit" class="btn btn-lg o_raffle_submit">
-                                        <span class="o_raffle_submit_label">Registrar mi ticket</span>
-                                        <span class="o_raffle_submit_busy d-none">
-                                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"/>
-                                            Enviando…
-                                        </span>
-                                    </button>
-                                </form>
+                                <t t-call="website_raffle_campaign.entry_form"/>
 
                                 <section t-if="campaign.intro_html" class="o_raffle_how">
                                     <h2 class="o_raffle_how_title">Cómo participar</h2>
@@ -282,6 +140,274 @@
                                 </p>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- The entry form of one campaign: alerts and form. Shared by the landing
+         page and the raffles hub, so every id is suffixed with the campaign
+         (``uid``) to stay unique when two forms live in the same page.
+         Variables: campaign, error, is_open, not_started, values, merchants,
+         max_mb and from_hub (adds the hidden ``raffle_origin`` so a validation
+         error re-renders the hub). -->
+    <template id="entry_form" name="Raffle entry form">
+        <t t-set="uid" t-value="campaign._dom_suffix()"/>
+        <div t-if="error" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span t-out="error"/>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"/>
+        </div>
+
+        <div t-if="not is_open" class="alert alert-info" role="status">
+            <t t-if="not_started">
+                La campaña empieza el <strong t-out="start_label"/>.
+                Guarda tus tickets de compra a partir de esa fecha.
+            </t>
+            <t t-else="">
+                La participación en esta campaña ya ha terminado. Gracias por acompañarnos.
+            </t>
+        </div>
+
+        <form t-if="is_open" t-attf-action="/sorteo/#{campaign.slug}/submit" method="post"
+              enctype="multipart/form-data" class="o_raffle_form"
+              t-att-data-max-mb="max_mb">
+            <input t-if="from_hub" type="hidden" name="raffle_origin" value="hub"/>
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <div class="d-none" aria-hidden="true">
+                <label t-attf-for="raffle_website_url_#{uid}">No rellenar este campo</label>
+                <input type="text" t-attf-id="raffle_website_url_#{uid}" name="website_url"
+                       tabindex="-1" autocomplete="off"/>
+            </div>
+
+            <fieldset class="o_raffle_group">
+                <legend class="o_raffle_legend">Tus datos</legend>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label t-attf-for="raffle_name_#{uid}" class="form-label">Nombre y apellidos *</label>
+                        <input type="text" t-attf-id="raffle_name_#{uid}" name="participant_name"
+                               class="form-control" required="required" maxlength="120"
+                               autocomplete="name"
+                               t-att-value="values.get('participant_name')"/>
+                    </div>
+                    <div class="col-md-6">
+                        <label t-attf-for="raffle_email_#{uid}" class="form-label">Correo electrónico *</label>
+                        <input type="email" t-attf-id="raffle_email_#{uid}" name="email"
+                               class="form-control" required="required"
+                               autocomplete="email" inputmode="email"
+                               t-att-value="values.get('email')"/>
+                    </div>
+                    <div class="col-md-6">
+                        <label t-attf-for="raffle_phone_#{uid}" class="form-label">Teléfono *</label>
+                        <input type="tel" t-attf-id="raffle_phone_#{uid}" name="phone"
+                               class="form-control" required="required" maxlength="30"
+                               autocomplete="tel" inputmode="tel"
+                               t-att-value="values.get('phone')"/>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="o_raffle_group">
+                <legend class="o_raffle_legend">Tu compra</legend>
+                <div class="row g-3">
+                    <div t-if="campaign.ask_merchant" class="col-12">
+                        <label t-attf-for="raffle_merchant_#{uid}" class="form-label">Comercio donde compraste *</label>
+                        <select t-attf-id="raffle_merchant_#{uid}" name="merchant_id" class="form-select" required="required">
+                            <option value="">Elige un comercio...</option>
+                            <t t-foreach="merchants" t-as="merchant">
+                                <option t-att-value="merchant[0]"
+                                        t-att-selected="'selected' if str(merchant[0]) == values.get('merchant_id') else None"
+                                        t-out="merchant[1]"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div t-if="campaign.ask_amount" class="col-md-6">
+                        <label t-attf-for="raffle_amount_#{uid}" class="form-label">Importe del ticket *</label>
+                        <div class="input-group">
+                            <input type="text" inputmode="decimal" t-attf-id="raffle_amount_#{uid}" name="amount"
+                                   class="form-control" required="required"
+                                   autocomplete="off" t-attf-aria-describedby="raffle_amount_hint_#{uid}"
+                                   t-att-value="values.get('amount')"/>
+                            <span class="input-group-text" aria-hidden="true">€</span>
+                        </div>
+                        <div t-attf-id="raffle_amount_hint_#{uid}" class="form-text">
+                            Debe superar <t t-out="'%g' % campaign.min_amount"/> €.
+                        </div>
+                    </div>
+                    <div t-attf-class="#{'col-md-6' if campaign.ask_amount else 'col-12'}">
+                        <label t-attf-for="raffle_date_#{uid}" class="form-label">Fecha de compra *</label>
+                        <input type="date" t-attf-id="raffle_date_#{uid}" name="purchase_date"
+                               class="form-control" required="required"
+                               t-att-min="campaign.date_start.isoformat()"
+                               t-att-max="campaign.date_end.isoformat()"
+                               t-att-value="values.get('purchase_date')"/>
+                    </div>
+                    <div class="col-12">
+                        <span class="form-label d-block" t-attf-id="raffle_receipt_label_#{uid}">Foto del ticket *</span>
+                        <div class="o_raffle_drop">
+                            <input type="file" t-attf-id="raffle_receipt_#{uid}" name="receipt"
+                                   class="o_raffle_file" required="required"
+                                   t-attf-aria-labelledby="raffle_receipt_label_#{uid} raffle_receipt_title_#{uid}"
+                                   t-attf-aria-describedby="raffle_receipt_hint_#{uid}"
+                                   data-too-big="El archivo supera el tamaño máximo permitido."
+                                   accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,.heic"/>
+                            <i class="fa fa-camera o_raffle_drop_icon" aria-hidden="true"/>
+                            <span t-attf-id="raffle_receipt_title_#{uid}" class="o_raffle_drop_title">
+                                Haz una foto o sube la imagen del ticket
+                            </span>
+                            <span t-attf-id="raffle_receipt_hint_#{uid}" class="o_raffle_drop_hint">
+                                JPG, PNG, WEBP, HEIC o PDF, máximo <t t-out="max_mb"/> MB. Que se vean
+                                el comercio, la fecha y el importe.
+                            </span>
+                        </div>
+                        <div class="o_raffle_preview d-none" aria-live="polite">
+                            <img class="o_raffle_thumb d-none" alt="Vista previa del ticket"/>
+                            <span class="o_raffle_file_meta">
+                                <span class="o_raffle_file_name"/>
+                                <small class="o_raffle_file_size text-muted"/>
+                            </span>
+                            <button type="button" class="btn-close o_raffle_file_clear" aria-label="Quitar archivo"/>
+                        </div>
+                        <div class="o_raffle_file_error text-danger small mt-1 d-none" role="alert"/>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset t-if="campaign.ask_wish" class="o_raffle_group">
+                <legend class="o_raffle_legend">Tu deseo</legend>
+                <label t-attf-for="raffle_wish_#{uid}" class="form-label">Escribe tu deseo *</label>
+                <textarea t-attf-id="raffle_wish_#{uid}" name="wish_text" rows="3"
+                          class="form-control o_raffle_wish" required="required"
+                          minlength="5" maxlength="500"
+                          t-attf-aria-describedby="raffle_wish_hint_#{uid}"
+                          data-too-short="Escribe al menos 5 caracteres."><t t-out="values.get('wish_text')"/></textarea>
+                <div t-attf-id="raffle_wish_hint_#{uid}" class="form-text">
+                    Puede ser uno o varios productos de hasta 100 € y el comercio local donde quieres comprarlos.
+                    Por ejemplo: «quiero unas playeras Nike blancas del Comercio Deportes Guanarteme».
+                </div>
+            </fieldset>
+
+            <div class="o_raffle_consent">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" t-attf-id="raffle_adult_#{uid}"
+                           name="is_adult" value="1" required="required"/>
+                    <label class="form-check-label" t-attf-for="raffle_adult_#{uid}">
+                        Soy mayor de 18 años.
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" t-attf-id="raffle_terms_#{uid}"
+                           name="terms_accepted" value="1" required="required"/>
+                    <label class="form-check-label" t-attf-for="raffle_terms_#{uid}">
+                        He leído y acepto las
+                        <a t-attf-href="/sorteo/#{campaign.slug}/bases" target="_blank" rel="noopener">bases legales</a>.
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-lg o_raffle_submit">
+                <span class="o_raffle_submit_label">Registrar mi ticket</span>
+                <span class="o_raffle_submit_busy d-none">
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"/>
+                    Enviando…
+                </span>
+            </button>
+        </form>
+    </template>
+
+    <!-- The raffles page (/sorteos): a compact index of cards (plain anchors
+         to ``#raffle-<slug>``) and, below, every listed campaign as its own
+         titled panel with its own form, in ``sequence`` order. Nothing is
+         hidden; the RaffleHub interaction only scrolls to the panel of a form
+         that failed validation (see raffle_hub.js). -->
+    <template id="hub" name="Raffle hub">
+        <t t-call="website.layout">
+            <div id="wrap" class="o_raffle_page o_raffle_hub_page">
+                <div class="container o_raffle_shell">
+                    <div class="o_raffle_hub" t-att-data-selected="selected or None">
+                        <h1 class="o_raffle_hub_title">Sorteos</h1>
+                        <nav class="o_raffle_hub_cards" aria-label="Sorteos">
+                            <t t-foreach="cards" t-as="card">
+                                <a t-attf-class="o_raffle_hub_card o_raffle_hub_card_#{card['phase']}"
+                                   t-attf-href="#raffle-#{card['campaign'].slug}"
+                                   t-att-data-slug="card['campaign'].slug"
+                                   t-att-style="card['campaign']._accent_style()">
+                                    <span class="o_raffle_hub_poster_frame">
+                                        <img t-if="card['campaign'].banner_image"
+                                             class="o_raffle_hub_poster"
+                                             t-attf-src="/sorteo/#{card['campaign'].slug}/banner?unique=#{int(card['campaign'].write_date.timestamp())}"
+                                             t-att-alt="card['campaign'].name" loading="lazy"/>
+                                    </span>
+                                    <span class="o_raffle_hub_card_body">
+                                        <span class="o_raffle_hub_card_name" t-out="card['campaign'].name"/>
+                                        <span class="o_raffle_hub_card_dates">
+                                            <i class="fa fa-calendar" aria-hidden="true"/>
+                                            <t t-if="card['phase'] == 'soon'" t-out="card['start_label']"/>
+                                            <t t-else=""><t t-out="card['start_label']"/> – <t t-out="card['end_label']"/></t>
+                                        </span>
+                                        <span t-if="card['phase'] == 'soon'" class="o_raffle_hub_badge">¡Muy pronto!</span>
+                                        <span t-elif="card['phase'] == 'ended'" class="o_raffle_hub_badge">Participación cerrada</span>
+                                        <span t-else="" class="o_raffle_hub_badge o_raffle_hub_badge_open">Participar</span>
+                                    </span>
+                                </a>
+                            </t>
+                        </nav>
+                        <t t-foreach="cards" t-as="card">
+                            <section t-attf-id="raffle-#{card['campaign'].slug}"
+                                     t-attf-class="o_raffle_hub_panel#{' o_hub_error' if card['selected'] else ''}"
+                                     t-att-data-slug="card['campaign'].slug"
+                                     t-att-style="card['campaign']._accent_style()"
+                                     t-att-aria-label="card['campaign'].name">
+                                <div class="row g-4 g-lg-5 justify-content-center">
+                                    <div t-if="card['campaign'].banner_image" class="col-lg-5">
+                                        <div class="o_raffle_hub_poster_frame o_raffle_hub_poster_frame_big">
+                                            <img class="o_raffle_hub_poster"
+                                                 t-attf-src="/sorteo/#{card['campaign'].slug}/banner?unique=#{int(card['campaign'].write_date.timestamp())}"
+                                                 t-att-alt="card['campaign'].name" loading="lazy"/>
+                                        </div>
+                                    </div>
+                                    <div t-attf-class="#{'col-lg-7' if card['campaign'].banner_image else 'col-lg-8'}">
+                                        <div class="o_raffle_card">
+                                            <h2 class="o_raffle_title" t-out="card['campaign'].name"/>
+                                            <t t-if="card['mode'] == 'soon'">
+                                                <p class="lead">
+                                                    ¡Muy pronto! El sorteo empieza el
+                                                    <strong t-out="card['start_label']"/>.
+                                                </p>
+                                            </t>
+                                            <t t-elif="card['mode'] == 'ended'">
+                                                <p class="lead">Participación cerrada. Gracias por acompañarnos.</p>
+                                                <p class="o_raffle_legal_link">
+                                                    <a t-attf-href="/sorteo/#{card['campaign'].slug}/bases" target="_blank" rel="noopener">Bases legales del sorteo</a>
+                                                </p>
+                                            </t>
+                                            <t t-else="">
+                                                <div t-if="card['preview']" class="alert alert-warning o_not_editable" role="status">
+                                                    Vista previa: la campaña está en borrador
+                                                </div>
+                                                <t t-call="website_raffle_campaign.entry_form">
+                                                    <t t-set="campaign" t-value="card['campaign']"/>
+                                                    <t t-set="error" t-value="card['error']"/>
+                                                    <t t-set="is_open" t-value="card['is_open']"/>
+                                                    <t t-set="not_started" t-value="card['not_started']"/>
+                                                    <t t-set="values" t-value="card['values']"/>
+                                                    <t t-set="merchants" t-value="card['merchants']"/>
+                                                    <t t-set="start_label" t-value="card['start_label']"/>
+                                                    <t t-set="from_hub" t-value="True"/>
+                                                </t>
+                                                <div t-if="card['campaign'].intro_html" class="o_raffle_how">
+                                                    <h3 class="o_raffle_how_title">Cómo participar</h3>
+                                                    <div class="o_raffle_intro" t-out="card['campaign'].intro_html"/>
+                                                </div>
+                                                <p class="o_raffle_legal_link">
+                                                    <a t-attf-href="/sorteo/#{card['campaign'].slug}/bases" target="_blank" rel="noopener">Bases legales del sorteo</a>
+                                                </p>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </t>
                     </div>
                 </div>
             </div>
