@@ -4,8 +4,9 @@
 from lxml import etree
 from psycopg2 import IntegrityError
 
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
+from odoo.tests.common import new_test_user
 from odoo.tools import mute_logger
 
 from .common import RaffleCommon
@@ -13,12 +14,20 @@ from .common import RaffleCommon
 KINGS = ("melchor", "gaspar", "baltasar")
 
 
-@tagged("post_install", "-at_install")
-class TestRaffleCommittee(RaffleCommon):
+class CommitteeCommon(RaffleCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.campaign.winner_mode = "committee"
+        cls.campaign = cls._with_mode(cls.campaign, "committee")
+
+    @classmethod
+    def _with_mode(cls, campaign, mode):
+        """The mode only changes while the campaign is a draft."""
+        state = campaign.state
+        campaign.write({"state": "draft"})
+        campaign.winner_mode = mode
+        campaign.write({"state": state})
+        return campaign
 
     def _entries(self, n, campaign=None, valid=True):
         campaign = campaign or self.campaign
@@ -40,6 +49,17 @@ class TestRaffleCommittee(RaffleCommon):
             entry.action_set_king(king)
         return entries
 
+    def _void_in_sql(self, entries):
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE raffle_entry SET state = 'rejected' WHERE id IN %s",
+            [tuple(entries.ids)],
+        )
+        entries.invalidate_recordset()
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleCommittee(CommitteeCommon):
     # --- winner_mode --------------------------------------------------
     def test_winner_mode_defaults_to_random(self):
         other = self.env["raffle.campaign"].create(
@@ -62,7 +82,7 @@ class TestRaffleCommittee(RaffleCommon):
         self.assertEqual(self.campaign.state, "closed")
 
     def test_random_mode_draw_still_works(self):
-        self.campaign.winner_mode = "random"
+        self._with_mode(self.campaign, "random")
         entries = self._entries(3)
         self.campaign.action_close()
         self.campaign.action_draw()
@@ -107,7 +127,13 @@ class TestRaffleCommittee(RaffleCommon):
         first.action_set_king("gaspar")
         with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
             with self.env.cr.savepoint():
-                second.write({"king": "gaspar"})
+                second.write(
+                    {
+                        "king": "gaspar",
+                        "selected_by": self.env.user.id,
+                        "selected_at": "2027-01-03 10:00:00",
+                    }
+                )
                 second.flush_recordset()
 
     def test_same_king_in_another_campaign_is_fine(self):
@@ -119,7 +145,7 @@ class TestRaffleCommittee(RaffleCommon):
                 "alias_paths": False,
             }
         )
-        other.write({"winner_mode": "committee", "state": "open"})
+        other.write({"state": "open"})
         mine = self._entries(1)
         theirs = self._entries(1, campaign=other)
         self.campaign.action_close()
@@ -145,9 +171,20 @@ class TestRaffleCommittee(RaffleCommon):
             entry.action_set_king("melchor")
 
     def test_king_needs_a_committee_campaign(self):
-        self.campaign.winner_mode = "random"
-        entry = self._entries(1)
-        self.campaign.action_close()
+        plain = self._with_mode(
+            self.campaign.copy(
+                {
+                    "name": "Plain",
+                    "slug": "plain-c",
+                    "short_path": False,
+                    "alias_paths": False,
+                }
+            ),
+            "random",
+        )
+        plain.write({"state": "open"})
+        entry = self._entries(1, campaign=plain)
+        plain.action_close()
         with self.assertRaises(ValidationError):
             entry.action_set_king("melchor")
 
@@ -193,7 +230,7 @@ class TestRaffleCommittee(RaffleCommon):
                         "alias_paths": False,
                     }
                 )
-                campaign.write({"winner_mode": "committee", "state": "open"})
+                campaign.write({"state": "open"})
                 entries = self._entries(3, campaign=campaign)
                 campaign.action_close()
                 for entry, king in zip(entries, KINGS[:count], strict=False):
@@ -222,14 +259,25 @@ class TestRaffleCommittee(RaffleCommon):
             self.campaign.action_confirm_committee()
         self.campaign.action_close()
         entries.action_set_king("melchor")
-        self.campaign.winner_mode = "random"
+        plain = self._with_mode(
+            self.campaign.copy(
+                {
+                    "name": "Plain",
+                    "slug": "plain-d",
+                    "short_path": False,
+                    "alias_paths": False,
+                }
+            ),
+            "random",
+        )
+        plain.write({"state": "closed"})
         with self.assertRaises(UserError):
-            self.campaign.action_confirm_committee()
-        self.assertEqual(self.campaign.state, "closed")
+            plain.action_confirm_committee()
+        self.assertEqual(plain.state, "closed")
 
     def test_void_kings_are_logged_and_dropped(self):
         entries = self._closed_with_kings(3)
-        entries[0].write({"state": "rejected"})  # melchor lost the receipt
+        self._void_in_sql(entries[0])  # melchor lost the receipt behind the ORM
         self.campaign.action_confirm_committee()
         self.assertEqual(self.campaign.state, "drawn")
         self.assertFalse(entries[0].king)
@@ -240,7 +288,7 @@ class TestRaffleCommittee(RaffleCommon):
 
     def test_only_void_kings_means_nothing_to_confirm(self):
         entries = self._closed_with_kings(1)
-        entries.write({"state": "rejected"})
+        self._void_in_sql(entries)
         with self.assertRaises(UserError):
             self.campaign.action_confirm_committee()
         self.assertEqual(self.campaign.state, "closed")
@@ -311,3 +359,199 @@ class TestRaffleCommittee(RaffleCommon):
             "//button[@name='action_draw']"
         )
         self.assertIn("winner_mode", draw[0].get("invisible"))
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleCommitteeRules(CommitteeCommon):
+    """Review follow-ups: mode lock, king vs state, access, audit, texts."""
+
+    # 1. winner_mode only while draft and without kings
+    def test_mode_cannot_flip_on_an_open_campaign(self):
+        plain = self.campaign.copy(
+            {
+                "name": "Ticketaso-like",
+                "slug": "tk-like",
+                "short_path": False,
+                "alias_paths": False,
+            }
+        )
+        plain.write({"winner_mode": "random"})  # copy keeps committee: draft ok
+        plain.write({"state": "open"})
+        with self.assertRaises(ValidationError):
+            plain.winner_mode = "committee"
+        self.assertEqual(plain.winner_mode, "random")
+
+    def test_mode_can_flip_while_draft_and_same_value_is_a_noop(self):
+        draft = self.campaign.copy(
+            {
+                "name": "Draft",
+                "slug": "draft-m",
+                "short_path": False,
+                "alias_paths": False,
+            }
+        )
+        self.assertEqual(draft.state, "draft")
+        draft.winner_mode = "random"
+        self.assertEqual(draft.winner_mode, "random")
+        draft.write({"state": "open"})
+        draft.winner_mode = "random"  # unchanged: allowed in any state
+        self.assertEqual(draft.winner_mode, "random")
+
+    def test_mode_cannot_flip_while_a_king_exists(self):
+        entries = self._closed_with_kings(1)
+        self.campaign.write({"state": "draft"})
+        with self.assertRaises(ValidationError):
+            self.campaign.winner_mode = "random"
+        self.assertEqual(entries.king, "melchor")
+
+    def test_mode_field_is_readonly_outside_draft_in_the_view(self):
+        form = self.env.ref("website_raffle_campaign.raffle_campaign_view_form")
+        field = etree.fromstring(form.arch_db).xpath("//field[@name='winner_mode']")
+        self.assertEqual(field[0].get("readonly"), "state != 'draft'")
+
+    # 2. leaving 'valid' drops the king
+    def test_rejecting_a_crowned_entry_clears_the_king_and_logs_it(self):
+        entries = self._closed_with_kings(2)
+        wizard = self.env["raffle.entry.reject.wizard"].create(
+            {"entry_ids": [(6, 0, entries[0].ids)], "reason": "Illegible"}
+        )
+        wizard.action_confirm()
+        self.assertEqual(entries[0].state, "rejected")
+        self.assertEqual(
+            (entries[0].king, entries[0].selected_by.id, entries[0].selected_at),
+            (False, False, False),
+        )
+        self.assertEqual(entries[1].king, "gaspar")
+        body = " ".join(entries[0].message_ids.mapped("body"))
+        self.assertIn("Melchor", body)
+        entries[1].write({"state": "valid"})  # staying valid keeps the king
+        self.assertEqual(entries[1].king, "gaspar")
+
+    def test_back_to_pending_clears_the_king_too(self):
+        entries = self._closed_with_kings(1)
+        entries.action_reset_pending()
+        self.assertFalse(entries.king)
+        entries.action_validate()
+        entries.action_set_king("melchor")  # the slot is free again
+        self.assertEqual(entries.king, "melchor")
+
+    # 3. access
+    def test_only_administrators_can_touch_kings(self):
+        entries = self._closed_with_kings(2, kings=("melchor",))
+        users = {
+            "internal": new_test_user(self.env, "raffle_int", groups="base.group_user"),
+            "portal": new_test_user(self.env, "raffle_por", groups="base.group_portal"),
+        }
+        for label, user in users.items():
+            with self.subTest(user=label):
+                with self.assertRaises(AccessError):
+                    entries[1].with_user(user).action_set_king("gaspar")
+                with self.assertRaises(AccessError):
+                    entries[0].with_user(user).action_clear_king()
+                with self.assertRaises(AccessError):
+                    self.campaign.with_user(user).action_confirm_committee()
+                with self.assertRaises(AccessError):
+                    entries[1].with_user(user).write({"king": "gaspar"})
+        self.assertEqual(entries.mapped("king"), ["melchor", False])
+        self.assertEqual(self.campaign.state, "closed")
+
+    # 5. strict audit
+    def test_king_requires_who_and_when(self):
+        entry = self._entries(1)
+        self.campaign.action_close()
+        with self.assertRaises(ValidationError):
+            entry.write({"king": "melchor"})  # no selected_by / selected_at
+        with self.assertRaises(ValidationError):
+            entry.write({"king": "melchor", "selected_by": self.env.user.id})
+        entry.write(
+            {
+                "king": "melchor",
+                "selected_by": self.env.user.id,
+                "selected_at": "2027-01-03 10:00:00",
+            }
+        )
+        self.assertEqual(entry.king, "melchor")
+
+    def test_create_with_a_king_goes_through_the_drawn_guard(self):
+        entries = self._closed_with_kings(1)
+        self.campaign.action_confirm_committee()
+        vals = {
+            "campaign_id": self.campaign.id,
+            "participant_name": "Late",
+            "email": "late@example.com",
+            "phone": "600000000",
+            "merchant_id": self.merchant.id,
+            "purchase_date": "2026-12-05",
+            "is_adult": True,
+            "terms_accepted": True,
+            "king": "gaspar",
+            "selected_by": self.env.user.id,
+            "selected_at": "2027-01-03 10:00:00",
+        }
+        with self.assertRaises(UserError):
+            self.env["raffle.entry"].create(vals)
+        self.assertEqual(entries.king, "melchor")
+
+    # 6. per-mode anonymize texts
+    def test_anonymize_buttons_have_a_text_per_mode(self):
+        form = self.env.ref("website_raffle_campaign.raffle_campaign_view_form")
+        tree = etree.fromstring(form.arch_db)
+        for name in ("action_anonymize_entries", "action_anonymize_all"):
+            buttons = tree.xpath(f"//button[@name='{name}']")
+            self.assertEqual(len(buttons), 2, name)
+            by_mode = {
+                "committee": [
+                    b
+                    for b in buttons
+                    if "== 'committee'" not in b.get("invisible")
+                    and "!=" in b.get("invisible")
+                ],
+                "random": [
+                    b for b in buttons if "== 'committee'" in b.get("invisible")
+                ],
+            }
+            self.assertEqual(len(by_mode["committee"]), 1, name)
+            self.assertEqual(len(by_mode["random"]), 1, name)
+            self.assertIn("kings", by_mode["committee"][0].get("confirm"))
+            self.assertNotIn("kings", by_mode["random"][0].get("confirm"))
+
+    def test_anonymize_all_chatter_names_the_kings_in_committee_mode(self):
+        self._closed_with_kings(2, kings=("melchor",))
+        self.campaign.action_confirm_committee()
+        self.campaign.action_anonymize_all()
+        self.assertIn("kings", self.campaign.message_ids[0].body)
+        self.assertNotIn("alternates", self.campaign.message_ids[0].body)
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleRandomRegression(RaffleCommon):
+    """Random mode (Ticketaso) behaves exactly as before PR2."""
+
+    def test_draw_reset_draw_anonymize_cycle(self):
+        entries = self.env["raffle.entry"]
+        for i in range(8):
+            entries |= self._submit(ip=f"10.4.0.{i}", email=f"r{i}@example.com")
+        entries.action_validate()
+        campaign = self.campaign
+        self.assertEqual(campaign.winner_mode, "random")
+        campaign.action_close()
+        campaign.action_draw()
+        first = campaign.winner_entry_id
+        self.assertEqual(first.draw_rank, 1)
+        campaign.action_reset_draw()
+        self.assertIn(
+            "previous winner: %s" % first.reference, campaign.message_ids[0].body
+        )
+        self.assertNotIn("kings", campaign.message_ids[0].body)
+        self.assertEqual(set(entries.mapped("draw_rank")), {0})
+        campaign.action_draw()
+        ranked = entries.filtered("draw_rank").sorted("draw_rank")
+        self.assertEqual(ranked.mapped("draw_rank"), [1, 2, 3, 4])
+        self.assertEqual(campaign.winner_entry_id, ranked[0])
+        self.assertEqual(campaign.alternate_entry_ids, ranked[1:])
+        campaign.action_anonymize_entries()
+        self.assertTrue(all(not e.anonymized for e in ranked))
+        self.assertEqual(len((entries - ranked).filtered("anonymized")), 4)
+        self.assertFalse(entries.filtered("king"))
+        campaign.action_anonymize_all()
+        self.assertIn("winner and alternates", campaign.message_ids[0].body)

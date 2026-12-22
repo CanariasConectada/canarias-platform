@@ -466,10 +466,24 @@ class RaffleCampaign(models.Model):
         return campaigns
 
     def write(self, vals):
+        if "winner_mode" in vals:
+            self._check_mode_change(vals["winner_mode"])
         result = super().write(self._normalize_vals(vals))
         if {"short_path", "alias_paths", "website_id", "active", "name"} & set(vals):
             self._sync_rewrites()
         return result
+
+    def _check_mode_change(self, new_mode):
+        """The way the winner is chosen is fixed once the campaign leaves draft."""
+        for campaign in self.filtered(lambda c: c.winner_mode != new_mode):
+            if campaign.state != "draft" or campaign.entry_ids.filtered("king"):
+                raise ValidationError(
+                    _(
+                        "The winner mode of %s can only change while it is a "
+                        "draft without kings.",
+                        campaign.name,
+                    )
+                )
 
     def unlink(self):
         self._drop_rewrites()
@@ -914,14 +928,21 @@ class RaffleCampaign(models.Model):
             raise UserError(_("Anonymize only after the draw."))
         entries = self.entry_ids.filtered(lambda e: not e.anonymized)
         entries._anonymize()
-        self.message_post(
-            body=_(
+        if self.winner_mode == "committee":
+            body = _(
+                "ALL %(count)s remaining entries anonymized (kings included) "
+                "by %(user)s.",
+                count=len(entries),
+                user=self.env.user.name,
+            )
+        else:
+            body = _(
                 "ALL %(count)s remaining entries anonymized (winner and alternates "
                 "included) by %(user)s.",
                 count=len(entries),
                 user=self.env.user.name,
             )
-        )
+        self.message_post(body=body)
         return True
 
     # ------------------------------------------------------------------

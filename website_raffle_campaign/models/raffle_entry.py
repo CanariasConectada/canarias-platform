@@ -160,9 +160,16 @@ class RaffleEntry(models.Model):
             if not entry.anonymized and not (entry.is_adult and entry.terms_accepted):
                 raise ValidationError(_("Both consent boxes must be ticked."))
 
-    @api.constrains("king")
+    @api.constrains("king", "selected_by", "selected_at")
     def _check_king(self):
         for entry in self.filtered("king"):
+            if not (entry.selected_by and entry.selected_at):
+                raise ValidationError(
+                    _(
+                        "A king needs who chose it and when (%s).",
+                        entry.reference,
+                    )
+                )
             campaign = entry.campaign_id
             if campaign.winner_mode != "committee":
                 raise ValidationError(
@@ -182,6 +189,11 @@ class RaffleEntry(models.Model):
         for vals in vals_list:
             if not vals.get("reference") or vals["reference"] == "/":
                 vals["reference"] = self.env["ir.sequence"].next_by_code("raffle.entry")
+        campaigns = self.env["raffle.campaign"].browse(
+            [v["campaign_id"] for v in vals_list if v.get("king")]
+        )
+        if campaigns.filtered(lambda c: c.state == "drawn"):
+            raise UserError(_("The draw is done: reset it before changing the kings."))
         entries = super().create(vals_list)
         entries._refresh_duplicate_flags()
         return entries
@@ -196,9 +208,17 @@ class RaffleEntry(models.Model):
             )
         if "king" in vals and self.filtered(lambda e: e.campaign_id.state == "drawn"):
             raise UserError(_("The draw is done: reset it before changing the kings."))
+        # An entry that stops being valid loses its crown (and says so).
+        dropped = (
+            self.filtered("king")
+            if "state" in vals and vals["state"] != "valid"
+            else self.browse()
+        )
         touched = bool(keys & set(vals))
         before = self._duplicate_groups() if touched else self.browse()
         result = super().write(vals)
+        if dropped:
+            dropped._drop_king()
         if touched:
             (before | self)._refresh_duplicate_flags()
         return result
@@ -285,6 +305,18 @@ class RaffleEntry(models.Model):
                 "selected_at": fields.Datetime.now(),
             }
         )
+
+    def _drop_king(self):
+        """Take the crown off entries that are no longer valid, with a trace."""
+        labels = dict(KINGS)
+        for entry in self:
+            entry.message_post(
+                body=_(
+                    "King %(king)s removed: the entry is no longer valid.",
+                    king=labels[entry.king],
+                )
+            )
+        self.write({"king": False, "selected_by": False, "selected_at": False})
 
     def action_clear_king(self):
         if any(e.campaign_id.state != "closed" for e in self):

@@ -602,3 +602,38 @@ msgstr "Rimuovi il re"
 #. odoo-python
 msgid "Campaign State"
 msgstr "Stato della campagna"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "A king needs who chose it and when (%s)."
+msgstr "Un re richiede chi lo ha scelto e quando (%s)."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "King %(king)s removed: the entry is no longer valid."
+msgstr "Re %(king)s rimosso: la partecipazione non è più valida."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "The winner mode of %s can only change while it is a draft without kings."
+msgstr "La modalità vincitore di %s può cambiare solo finché è una bozza senza re."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "ALL %(count)s remaining entries anonymized (kings included) by %(user)s."
+msgstr "TUTTE le %(count)s partecipazioni rimanenti anonimizzate (re inclusi) da %(user)s."
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "This wipes names, emails, phones, IPs and receipt files of every entry except the kings' winning entries. It cannot be undone. Continue?"
+msgstr "Questo cancella nomi, e-mail, telefoni, IP e file degli scontrini di tutte le partecipazioni tranne quelle vincenti dei re. Non si può annullare. Continuare?"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Anonymize ALL (incl. kings)"
+msgstr "Anonimizza TUTTE (re inclusi)"
+
+#. module: website_raffle_campaign
+#. odoo-python
+msgid "Only after the prizes are delivered: this also wipes the kings' winning entries. It cannot be undone. Continue?"
+msgstr "Solo dopo la consegna dei premi: questo cancella anche le partecipazioni vincenti dei re. Non si può annullare. Continuare?"

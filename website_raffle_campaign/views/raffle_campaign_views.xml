@@ -49,11 +49,17 @@
                             invisible="state != 'drawn'"
                             confirm="This discards the current result and leaves a trace in the chatter. Continue?"/>
                     <button name="action_anonymize_entries" type="object" string="Anonymize entries"
-                            invisible="state != 'drawn'"
+                            invisible="state != 'drawn' or winner_mode == 'committee'"
                             confirm="This wipes names, emails, phones, IPs and receipt files of every entry except the winner and the alternates. It cannot be undone. Continue?"/>
+                    <button name="action_anonymize_entries" type="object" string="Anonymize entries"
+                            invisible="state != 'drawn' or winner_mode != 'committee'"
+                            confirm="This wipes names, emails, phones, IPs and receipt files of every entry except the kings' winning entries. It cannot be undone. Continue?"/>
                     <button name="action_anonymize_all" type="object" string="Anonymize ALL (incl. winner)"
-                            invisible="state != 'drawn'"
+                            invisible="state != 'drawn' or winner_mode == 'committee'"
                             confirm="Only after the prize is delivered: this also wipes the winner and the alternates. It cannot be undone. Continue?"/>
+                    <button name="action_anonymize_all" type="object" string="Anonymize ALL (incl. kings)"
+                            invisible="state != 'drawn' or winner_mode != 'committee'"
+                            confirm="Only after the prizes are delivered: this also wipes the kings' winning entries. It cannot be undone. Continue?"/>
                     <button name="action_download_qr" type="object" string="Download QR"
                             invisible="not id or not short_path and not slug"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open,closed,drawn"/>
@@ -122,7 +128,7 @@
                                 <field name="ask_amount"/>
                                 <field name="ask_wish"/>
                                 <field name="min_amount"/>
-                                <field name="winner_mode"/>
+                                <field name="winner_mode" readonly="state != 'draft'"/>
                                 <field name="alternate_count" invisible="winner_mode == 'committee'"/>
                             </group>
                         </page>
