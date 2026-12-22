@@ -1,0 +1,68 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* website_raffle_campaign
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 22:00+0000\n"
+"PO-Revision-Date: 2026-12-21 22:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__ask_wish
+msgid "Add one required free-text question to the form: what the shopper would like to win."
+msgstr "Aggiunge al modulo una domanda obbligatoria a testo libero: che cosa vorrebbe vincere la persona partecipante."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__close_datetime
+msgid "Close Datetime"
+msgstr "Data e ora di chiusura"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__hub_visible
+msgid "Listed on the raffles page"
+msgstr "Mostra nella pagina delle estrazioni"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__close_datetime
+msgid "Optional closing moment (stored in UTC, read as Canary Islands time in the form). From this instant on nobody can enter, even if the last day has not ended. Empty: the campaign closes with its last day."
+msgstr "Momento di chiusura facoltativo (salvato in UTC, letto come ora delle Canarie nel modulo). Da quell'istante nessuno può più partecipare, anche se l'ultimo giorno non è finito. Vuoto: la campagna si chiude con il suo ultimo giorno."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__sequence
+msgid "Order of the cards on the raffles page."
+msgstr "Ordine delle schede nella pagina delle estrazioni."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__sequence
+msgid "Sequence"
+msgstr "Sequenza"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__hub_visible
+msgid "Show this campaign on the shared /sorteos page. A listed campaign never feeds the homepage banner: the page itself is the entry point."
+msgstr "Mostra questa campagna nella pagina condivisa /sorteos. Una campagna elencata non occupa mai il banner della home: la pagina stessa è il punto di ingresso."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "The closing moment (%(close)s) must fall between the start date (%(start)s) and the end date (%(end)s)."
+msgstr "Il momento di chiusura (%(close)s) deve cadere tra la data di inizio (%(start)s) e la data di fine (%(end)s)."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.raffle_entry_view_form
+msgid "Wish"
+msgstr "Desiderio"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_entry__wish_text
+msgid "Wish Text"
+msgstr "Testo del desiderio"

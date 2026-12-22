@@ -42,6 +42,7 @@ RESERVED_SEGMENTS = {
     "contactus",
     "page",
     "forum",
+    "sorteos",
 }
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
 
@@ -50,6 +51,8 @@ MAX_IMAGE_SIDE = 2000
 HEIC_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1"}
 MAX_IMAGE_PIXELS = 40_000_000
 EMAIL_LIMIT_PER_CAMPAIGN = 20
+WISH_MIN_LENGTH = 5
+WISH_MAX_LENGTH = 500
 
 
 class RaffleCampaign(models.Model):
@@ -82,6 +85,15 @@ class RaffleCampaign(models.Model):
         "e.g. /ticketazo,/tiquetaso (common misspellings).",
     )
     public_url = fields.Char(compute="_compute_public_url")
+    hub_visible = fields.Boolean(
+        string="Listed on the raffles page",
+        default=True,
+        help="Show this campaign on the shared /sorteos page. A listed campaign "
+        "never feeds the homepage banner: the page itself is the entry point.",
+    )
+    sequence = fields.Integer(
+        default=10, help="Order of the cards on the raffles page."
+    )
 
     # ------------------------------------------------------------------
     # Dates and rules
@@ -89,6 +101,11 @@ class RaffleCampaign(models.Model):
     date_start = fields.Date(required=True, tracking=True)
     date_end = fields.Date(required=True, tracking=True)
     draw_date = fields.Date(help="Shown on the page; the draw itself is manual.")
+    close_datetime = fields.Datetime(
+        help="Optional closing moment (stored in UTC, read as Canary Islands time "
+        "in the form). From this instant on nobody can enter, even if the last "
+        "day has not ended. Empty: the campaign closes with its last day.",
+    )
     currency_id = fields.Many2one(
         "res.currency",
         required=True,
@@ -99,6 +116,11 @@ class RaffleCampaign(models.Model):
         default=True,
         help="Untick when merchants that are not on the platform also take part: "
         "the form then has no merchant question.",
+    )
+    ask_wish = fields.Boolean(
+        string="Preguntar el deseo",
+        help="Add one required free-text question to the form: what the "
+        "shopper would like to win.",
     )
     ask_amount = fields.Boolean(
         string="Preguntar el importe",
@@ -408,6 +430,22 @@ class RaffleCampaign(models.Model):
             if campaign.alternate_count < 0:
                 raise ValidationError(_("The alternate count cannot be negative."))
 
+    @api.constrains("close_datetime", "date_start", "date_end")
+    def _check_close_datetime(self):
+        """The closing moment must fall on a day of the campaign (Canary time)."""
+        for campaign in self.filtered("close_datetime"):
+            local = pytz.utc.localize(campaign.close_datetime).astimezone(CANARY_TZ)
+            if not campaign.date_start <= local.date() <= campaign.date_end:
+                raise ValidationError(
+                    _(
+                        "The closing moment (%(close)s) must fall between the "
+                        "start date (%(start)s) and the end date (%(end)s).",
+                        close=local.strftime("%d/%m/%Y %H:%M"),
+                        start=campaign.date_start.strftime("%d/%m/%Y"),
+                        end=campaign.date_end.strftime("%d/%m/%Y"),
+                    )
+                )
+
     # ------------------------------------------------------------------
     # ORM
     # ------------------------------------------------------------------
@@ -478,9 +516,19 @@ class RaffleCampaign(models.Model):
     # Open / closed logic
     # ------------------------------------------------------------------
     @api.model
+    def _raffle_now(self):
+        """The current instant as a naive UTC datetime (how Odoo stores it)."""
+        return datetime.now(pytz.utc).replace(tzinfo=None)
+
+    @api.model
     def _raffle_today(self):
         """Today in the Canary Islands, whatever the server timezone."""
-        return datetime.now(CANARY_TZ).date()
+        return pytz.utc.localize(self._raffle_now()).astimezone(CANARY_TZ).date()
+
+    def _is_closed_by_time(self):
+        """True once ``close_datetime`` has been reached."""
+        self.ensure_one()
+        return bool(self.close_datetime) and self._raffle_now() >= self.close_datetime
 
     def _is_open(self):
         self.ensure_one()
@@ -489,13 +537,14 @@ class RaffleCampaign(models.Model):
             self.active
             and self.state == "open"
             and self.date_start <= today <= self.date_end
+            and not self._is_closed_by_time()
         )
 
     def _public_phase(self):
         """What the public should see: ``soon``, ``open`` or ``ended``.
 
         A draft, or an open campaign whose first day has not come, is
-        ``soon``; anything closed, drawn or past its last day is ``ended``.
+        ``soon``; anything closed, drawn or past its last moment is ``ended``.
         """
         self.ensure_one()
         if self.state == "draft":
@@ -504,9 +553,14 @@ class RaffleCampaign(models.Model):
             today = self._raffle_today()
             if today < self.date_start:
                 return "soon"
-            if today <= self.date_end:
+            if today <= self.date_end and not self._is_closed_by_time():
                 return "open"
         return "ended"
+
+    def _public_entry_path(self):
+        """Where a visitor enters this campaign: short path or ``/sorteo/<slug>``."""
+        self.ensure_one()
+        return self.short_path or f"/sorteo/{self.slug}"
 
     def _show_top_banner(self):
         """Whether the landing pages show the wide artwork as a top hero.
@@ -521,17 +575,33 @@ class RaffleCampaign(models.Model):
         )
 
     @api.model
-    def _open_campaign(self, website):
+    def _open_campaign(self, website, hub=None):
+        """The newest campaign taking entries on ``website`` right now.
+
+        ``hub`` narrows to the campaigns listed on the raffles page (True) or
+        to the ones that are not (False); ``None`` does not care.
+        """
+        now = self._raffle_now()
         today = self._raffle_today()
+        domain = [
+            ("website_id", "=", website.id),
+            ("state", "=", "open"),
+            ("date_start", "<=", today),
+            ("date_end", ">=", today),
+            "|",
+            ("close_datetime", "=", False),
+            ("close_datetime", ">", now),
+        ]
+        if hub is not None:
+            domain.append(("hub_visible", "=", bool(hub)))
+        return self.sudo().search(domain, order="date_start desc, id desc", limit=1)
+
+    @api.model
+    def _hub_campaigns(self, website):
+        """Every active campaign of ``website`` the raffles page lists."""
         return self.sudo().search(
-            [
-                ("website_id", "=", website.id),
-                ("state", "=", "open"),
-                ("date_start", "<=", today),
-                ("date_end", ">=", today),
-            ],
-            order="date_start desc, id desc",
-            limit=1,
+            [("website_id", "=", website.id), ("hub_visible", "=", True)],
+            order="sequence, date_start desc, id desc",
         )
 
     # ------------------------------------------------------------------
@@ -761,6 +831,7 @@ class RaffleCampaign(models.Model):
             raise UserError(_("La participación no está abierta en este momento."))
         name, email, phone = campaign._clean_contact(data)
         merchant, amount, purchase_date = campaign._clean_purchase(data)
+        wish = campaign._clean_wish(data)
         if not data.get("is_adult"):
             raise UserError(_("Debes ser mayor de 18 años para participar."))
         if not data.get("terms_accepted"):
@@ -782,6 +853,7 @@ class RaffleCampaign(models.Model):
             "merchant_id": merchant.id or False,
             "purchase_date": purchase_date,
             "amount": amount,
+            "wish_text": wish,
             "receipt_checksum": checksum,
             "is_adult": True,
             "terms_accepted": True,
@@ -824,6 +896,21 @@ class RaffleCampaign(models.Model):
         if not digits.isdigit() or not 9 <= len(digits) <= 15:
             raise UserError(_("El teléfono debe tener entre 9 y 15 cifras."))
         return name, email, phone
+
+    def _clean_wish(self, data):
+        """The wish typed by the shopper, or ``False`` when none is asked."""
+        if not self.ask_wish:
+            return False
+        wish = (data.get("wish_text") or "").strip()
+        if not WISH_MIN_LENGTH <= len(wish) <= WISH_MAX_LENGTH:
+            raise UserError(
+                _(
+                    "Escribe tu deseo (entre %(min)s y %(max)s caracteres).",
+                    min=WISH_MIN_LENGTH,
+                    max=WISH_MAX_LENGTH,
+                )
+            )
+        return wish
 
     def _clean_purchase(self, data):
         merchant = self.env["res.company"]

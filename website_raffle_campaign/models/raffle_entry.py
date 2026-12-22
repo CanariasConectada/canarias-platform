@@ -34,6 +34,9 @@ class RaffleEntry(models.Model):
     purchase_date = fields.Date(required=True)
     # 0 when the campaign does not ask for the amount.
     amount = fields.Float(digits=(16, 2))
+    # What the shopper would like to win; only when the campaign asks for it.
+    # Personal text: not tracked (never in the chatter) and blanked on anonymize.
+    wish_text = fields.Text()
     ask_merchant = fields.Boolean(related="campaign_id.ask_merchant")
     ask_amount = fields.Boolean(related="campaign_id.ask_amount")
     amount_label = fields.Char(compute="_compute_amount_label")
@@ -231,6 +234,7 @@ class RaffleEntry(models.Model):
                 "email": False,
                 "phone": False,
                 "submit_ip": False,
+                "wish_text": False,
                 "receipt_attachment_id": False,
                 "anonymized": True,
             }

@@ -39,6 +39,7 @@ class TestRaffleHttp(HttpCase):
                 "participating_company_ids": [(6, 0, cls.merchant.ids)],
                 "terms_html": "<p>The legal terms text</p>",
                 "banner_image": base64.b64encode(make_image(size=(800, 300))),
+                "hub_visible": False,
                 "state": "open",
             }
         )

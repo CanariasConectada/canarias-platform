@@ -4,6 +4,7 @@
 import hashlib
 import io
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image
@@ -657,3 +658,308 @@ class TestRaffleTimezone(RaffleCommon):
         # 23:30 UTC on 30 June is already 1 July in the Canaries.
         self._at("2026-06-30T23:30:00")
         self.assertTrue(self._submit(purchase_date="2026-07-01"))
+
+
+def _at_now(case, value):
+    """Freeze ``_raffle_now`` (naive UTC) for the rest of the test."""
+    patcher = patch.object(
+        type(case.env["raffle.campaign"]), "_raffle_now", lambda self: value
+    )
+    patcher.start()
+    case.addCleanup(patcher.stop)
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleCloseDatetime(RaffleCommon):
+    """``close_datetime`` ends a campaign at a time of day, not only a date."""
+
+    patch_today = False
+
+    def setUp(self):
+        super().setUp()
+        # December: the Canaries are on UTC, so 23:00 local is 23:00 UTC.
+        self.campaign.close_datetime = datetime(2026, 12, 31, 23, 0, 0)
+
+    def test_defaults_of_the_new_fields(self):
+        fresh = self.env["raffle.campaign"].create(
+            {
+                "name": "Defaults",
+                "website_id": self.website.id,
+                "slug": "defaults",
+                "date_start": "2026-12-01",
+                "date_end": "2026-12-31",
+            }
+        )
+        self.assertTrue(fresh.hub_visible)
+        self.assertEqual(fresh.sequence, 10)
+        self.assertFalse(fresh.ask_wish)
+        self.assertFalse(fresh.close_datetime)
+
+    def test_one_minute_before_close_is_open(self):
+        _at_now(self, datetime(2026, 12, 31, 22, 59, 0))
+        self.assertTrue(self.campaign._is_open())
+        self.assertEqual(self.campaign._public_phase(), "open")
+        self.assertTrue(self._submit())
+
+    def test_exactly_at_close_is_rejected(self):
+        _at_now(self, datetime(2026, 12, 31, 23, 0, 0))
+        self.assertFalse(self.campaign._is_open())
+        self.assertEqual(self.campaign._public_phase(), "ended")
+        with self.assertRaises(UserError):
+            self._submit()
+
+    def test_without_close_datetime_the_last_day_stays_open(self):
+        self.campaign.close_datetime = False
+        _at_now(self, datetime(2026, 12, 31, 23, 30, 0))
+        self.assertTrue(self.campaign._is_open())
+        self.assertEqual(self.campaign._public_phase(), "open")
+
+    def test_today_is_derived_from_now(self):
+        # 23:30 UTC in July is already the next day in the Canaries (UTC+1).
+        _at_now(self, datetime(2026, 7, 1, 23, 30, 0))
+        self.assertEqual(str(self.env["raffle.campaign"]._raffle_today()), "2026-07-02")
+        _at_now(self, datetime(2026, 7, 1, 22, 59, 0))
+        self.assertEqual(str(self.env["raffle.campaign"]._raffle_today()), "2026-07-01")
+
+    def test_open_campaign_excludes_a_closed_one(self):
+        model = self.env["raffle.campaign"]
+        _at_now(self, datetime(2026, 12, 31, 22, 59, 0))
+        self.assertEqual(model._open_campaign(self.website), self.campaign)
+        _at_now(self, datetime(2026, 12, 31, 23, 0, 0))
+        self.assertFalse(model._open_campaign(self.website))
+
+    def test_close_datetime_must_fall_inside_the_window(self):
+        with self.assertRaises(ValidationError):
+            self.campaign.close_datetime = datetime(2027, 1, 1, 12, 0, 0)
+        with self.assertRaises(ValidationError):
+            self.campaign.close_datetime = datetime(2026, 11, 30, 12, 0, 0)
+        # Canary local time decides: 00:30 UTC on 1 July is 01:30 on 1 July.
+        self.campaign.write(
+            {
+                "date_start": "2026-07-01",
+                "date_end": "2026-07-31",
+                "close_datetime": datetime(2026, 7, 31, 22, 30, 0),
+            }
+        )
+        with self.assertRaises(ValidationError):
+            # 23:30 UTC on 31 July is already 1 August locally.
+            self.campaign.close_datetime = datetime(2026, 7, 31, 23, 30, 0)
+
+    def test_close_on_the_last_local_minute_of_the_last_day_is_valid(self):
+        # July is UTC+1: 23:59 Atlantic/Canary on 31 July is 22:59 UTC.
+        self.campaign.write(
+            {
+                "date_start": "2026-07-01",
+                "date_end": "2026-07-31",
+                "close_datetime": datetime(2026, 7, 31, 22, 59, 0),
+            }
+        )
+        self.assertEqual(self.campaign.close_datetime.minute, 59)
+        # One minute later is 00:00 on 1 August locally: refused.
+        with self.assertRaises(ValidationError):
+            self.campaign.close_datetime = datetime(2026, 7, 31, 23, 0, 0)
+
+    def test_message_names_the_offender_and_the_allowed_range(self):
+        with self.assertRaises(ValidationError) as ctx:
+            self.campaign.close_datetime = datetime(2027, 1, 1, 12, 0, 0)
+        message = str(ctx.exception)
+        self.assertIn("01/01/2027 12:00", message)
+        self.assertIn("01/12/2026", message)
+        self.assertIn("31/12/2026", message)
+
+    def test_shortening_the_end_below_the_close_is_refused_clearly(self):
+        self.assertTrue(self.campaign.close_datetime)  # 31/12/2026 23:00
+        with self.assertRaises(ValidationError) as ctx:
+            self.campaign.date_end = "2026-12-30"
+        message = str(ctx.exception)
+        self.assertIn("31/12/2026 23:00", message)
+        self.assertIn("30/12/2026", message)
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleHubSelection(RaffleCommon):
+    """Which campaigns the hub lists and which one may feed the banner."""
+
+    def _campaign(self, slug, **vals):
+        data = {
+            "name": slug.title(),
+            "website_id": self.website.id,
+            "slug": slug,
+            "date_start": "2026-12-01",
+            "date_end": "2026-12-31",
+            "terms_html": "<p>Terms</p>",
+            "ask_merchant": False,
+            "state": "open",
+        }
+        data.update(vals)
+        return self.env["raffle.campaign"].create(data)
+
+    def test_open_campaign_hub_filter(self):
+        model = self.env["raffle.campaign"]
+        self.assertEqual(model._open_campaign(self.website), self.campaign)
+        self.assertEqual(model._open_campaign(self.website, hub=True), self.campaign)
+        self.assertFalse(model._open_campaign(self.website, hub=False))
+        self.campaign.hub_visible = False
+        self.assertFalse(model._open_campaign(self.website, hub=True))
+        self.assertEqual(model._open_campaign(self.website, hub=False), self.campaign)
+
+    def test_hub_campaigns_listing_and_order(self):
+        second = self._campaign("second", sequence=5, date_start="2026-12-02")
+        draft = self._campaign("soon", state="draft", sequence=20)
+        ended = self._campaign(
+            "old", state="closed", sequence=20, date_start="2026-12-05"
+        )
+        self._campaign("hidden", hub_visible=False)
+        self._campaign("archived", active=False)
+        other = self.env["website"].create({"name": "Other raffle site"})
+        self._campaign("elsewhere", website_id=other.id)
+        listed = self.env["raffle.campaign"]._hub_campaigns(self.website)
+        # sequence first, then newest start, then newest id.
+        self.assertEqual(
+            listed.mapped("slug"), ["second", "test-raffle", "old", "soon"]
+        )
+        self.assertEqual(listed[0], second)
+        self.assertIn(draft, listed)
+        self.assertIn(ended, listed)
+
+    def test_public_entry_path(self):
+        self.assertEqual(self.campaign._public_entry_path(), "/test-raffle-short")
+        bare = self._campaign("bare")
+        self.assertEqual(bare._public_entry_path(), "/sorteo/bare")
+
+    def test_reserved_segment_sorteos(self):
+        for path in ("/sorteos", "/sorteos/extra"):
+            with self.assertRaises(ValidationError, msg=path):
+                self.campaign.short_path = path
+
+    def _banner(self):
+        fake = SimpleNamespace(httprequest=SimpleNamespace(path="/"), lang=None)
+        target = "odoo.addons.website_raffle_campaign.models.website.request"
+        with patch(target, fake):
+            result = self.website._raffle_banner_campaign()
+        return result, fake
+
+    def test_two_open_hub_campaigns_leave_the_banner_empty(self):
+        self._campaign("second")
+        result, fake = self._banner()
+        self.assertFalse(result)
+        self.assertEqual(fake._raffle_banner_cache, {self.website.id: result})
+        self.assertEqual(result.ids, [])
+
+    def test_non_hub_campaign_still_feeds_the_banner(self):
+        self.campaign.hub_visible = False
+        result, _fake = self._banner()
+        self.assertEqual(result, self.campaign)
+
+    def test_banner_guard_survives_a_missing_column(self):
+        def boom(model, website, hub=None):
+            model.env.cr.execute("SELECT no_such_column FROM raffle_campaign")
+
+        target = type(self.env["raffle.campaign"])
+        with patch.object(target, "_open_campaign", boom), self.assertLogs(
+            "odoo.addons.website_raffle_campaign.models.website", level="WARNING"
+        ):
+            result, _fake = self._banner()
+        self.assertEqual(result._name, "raffle.campaign")
+        self.assertFalse(result)
+        # The savepoint rolled the failed statement back: the cursor still works.
+        self.env.cr.execute("SELECT 1")
+        self.assertEqual(self.env.cr.fetchone(), (1,))
+        self.assertTrue(self.campaign.exists())
+
+    def test_hub_visible_default_does_not_feed_the_banner(self):
+        """Intended: a hub campaign is announced by the SORTEOS banners.
+
+        The Ticketaso (id 2) gets ``hub_visible=True`` from the column default
+        and its homepage_banner view is archived in prod, so nothing changes
+        there; only a campaign that opts out keeps the homepage banner.
+        """
+        self.assertTrue(self.campaign.hub_visible)
+        result, _fake = self._banner()
+        self.assertFalse(result)
+        self.campaign.hub_visible = False
+        result, _fake = self._banner()
+        self.assertEqual(result, self.campaign)
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleWish(RaffleCommon):
+    def setUp(self):
+        super().setUp()
+        self.campaign.write({"ask_wish": True, "ask_amount": False})
+
+    def test_wish_is_stored_stripped(self):
+        entry = self._submit(wish_text="  unas playeras Nike blancas  ")
+        self.assertEqual(entry.wish_text, "unas playeras Nike blancas")
+
+    def test_wish_required_when_asked(self):
+        for bad in ("", "   ", "abcd", "x" * 501):
+            with self.assertRaises(UserError, msg=repr(bad)):
+                self._submit(wish_text=bad)
+        # The key missing from the payload counts as empty.
+        with self.assertRaises(UserError):
+            self._submit()
+
+    def test_wish_limits_are_inclusive(self):
+        self.assertTrue(self._submit(wish_text="a" * 5))
+        self.assertTrue(self._submit(wish_text="b" * 500))
+
+    def test_wish_ignored_when_not_asked(self):
+        self.campaign.ask_wish = False
+        entry = self._submit(wish_text="should not be kept")
+        self.assertFalse(entry.wish_text)
+
+    def test_anonymize_blanks_the_wish(self):
+        entry = self._submit(wish_text="una bicicleta roja")
+        entry._anonymize()
+        self.assertFalse(entry.wish_text)
+        self.assertTrue(entry.anonymized)
+
+    def test_wish_never_reaches_the_chatter(self):
+        entry = self._submit(wish_text="secret wish words")
+        self.assertNotIn("wish_text", entry._track_get_fields())
+        self.assertIn("state", entry._track_get_fields())
+        entry.action_validate()
+        bodies = " ".join(entry.message_ids.mapped("body") or [])
+        self.assertNotIn("secret wish words", bodies)
+        values = entry.message_ids.tracking_value_ids.mapped("new_value_char")
+        self.assertNotIn("secret wish words", " ".join(v or "" for v in values))
+
+
+@tagged("post_install", "-at_install")
+class TestRaffleMigration150(RaffleCommon):
+    """19.0.1.5.0 only reports; it must never touch an existing campaign."""
+
+    def _migrate(self):
+        import importlib.util
+        import os
+
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "migrations",
+            "19.0.1.5.0",
+            "post-migrate.py",
+        )
+        spec = importlib.util.spec_from_file_location("raffle_post_150", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.migrate
+
+    def test_logs_counts_and_writes_nothing(self):
+        self.campaign.flush_recordset()
+        before = self.env["raffle.campaign"].search_read(
+            [], ["state", "website_id", "hub_visible", "sequence", "write_date"]
+        )
+        with self.assertLogs("odoo.upgrade.website_raffle_campaign", "INFO") as logs:
+            self._migrate()(self.env.cr, "19.0.1.4.4")
+        text = " ".join(logs.output)
+        self.assertIn("campaigns=", text)
+        self.assertIn("hub_visible=", text)
+        after = self.env["raffle.campaign"].search_read(
+            [], ["state", "website_id", "hub_visible", "sequence", "write_date"]
+        )
+        self.assertEqual(before, after)
+
+    def test_fresh_install_has_nothing_to_report(self):
+        with self.assertNoLogs("odoo.upgrade.website_raffle_campaign", "INFO"):
+            self._migrate()(self.env.cr, False)

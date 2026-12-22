@@ -1286,3 +1286,54 @@ msgstr "Ancho de la franja de la portada"
 #: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__home_banner_height
 msgid "Home Banner Height"
 msgstr "Alto de la franja de la portada"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__ask_wish
+msgid "Add one required free-text question to the form: what the shopper would like to win."
+msgstr "Añade una pregunta obligatoria de texto libre al formulario: qué le gustaría ganar a la persona participante."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__close_datetime
+msgid "Close Datetime"
+msgstr "Fecha y hora de cierre"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__hub_visible
+msgid "Listed on the raffles page"
+msgstr "Mostrar en la página de sorteos"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__close_datetime
+msgid "Optional closing moment (stored in UTC, read as Canary Islands time in the form). From this instant on nobody can enter, even if the last day has not ended. Empty: the campaign closes with its last day."
+msgstr "Momento de cierre opcional (se guarda en UTC y se lee como hora de Canarias en el formulario). Desde ese instante nadie puede participar, aunque el último día no haya terminado. Vacío: la campaña cierra con su último día."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__sequence
+msgid "Order of the cards on the raffles page."
+msgstr "Orden de las tarjetas en la página de sorteos."
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_campaign__sequence
+msgid "Sequence"
+msgstr "Secuencia"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,help:website_raffle_campaign.field_raffle_campaign__hub_visible
+msgid "Show this campaign on the shared /sorteos page. A listed campaign never feeds the homepage banner: the page itself is the entry point."
+msgstr "Muestra esta campaña en la página compartida /sorteos. Una campaña listada nunca ocupa el banner de la portada: la propia página es la puerta de entrada."
+
+#. module: website_raffle_campaign
+#. odoo-python
+#: code:addons/website_raffle_campaign/models/raffle_campaign.py:0
+msgid "The closing moment (%(close)s) must fall between the start date (%(start)s) and the end date (%(end)s)."
+msgstr "El momento de cierre (%(close)s) debe caer entre la fecha de inicio (%(start)s) y la de fin (%(end)s)."
+
+#. module: website_raffle_campaign
+#: model_terms:ir.ui.view,arch_db:website_raffle_campaign.raffle_entry_view_form
+msgid "Wish"
+msgstr "Deseo"
+
+#. module: website_raffle_campaign
+#: model:ir.model.fields,field_description:website_raffle_campaign.field_raffle_entry__wish_text
+msgid "Wish Text"
+msgstr "Texto del deseo"

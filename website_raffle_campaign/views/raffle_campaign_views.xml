@@ -11,6 +11,8 @@
                 <field name="website_id"/>
                 <field name="date_start"/>
                 <field name="date_end"/>
+                <field name="close_datetime" optional="hide"/>
+                <field name="hub_visible" optional="show"/>
                 <field name="entry_count"/>
                 <field name="valid_count"/>
                 <field name="state" widget="badge"
@@ -84,11 +86,14 @@
                             <field name="short_path" placeholder="/ticketaso"/>
                             <field name="alias_paths" placeholder="/ticketazo,/tiquetaso"/>
                             <field name="public_url" widget="url"/>
+                            <field name="hub_visible"/>
+                            <field name="sequence" invisible="not hub_visible"/>
                         </group>
                         <group name="dates">
                             <field name="date_start"/>
                             <field name="date_end"/>
                             <field name="draw_date"/>
+                            <field name="close_datetime"/>
                         </group>
                     </group>
                     <notebook>
@@ -111,6 +116,7 @@
                                 <field name="currency_id"/>
                                 <field name="ask_merchant"/>
                                 <field name="ask_amount"/>
+                                <field name="ask_wish"/>
                                 <field name="min_amount"/>
                                 <field name="alternate_count"/>
                             </group>
