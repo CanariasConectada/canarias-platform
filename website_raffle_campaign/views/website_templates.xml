@@ -315,11 +315,11 @@
         </form>
     </template>
 
-    <!-- The raffles page (/sorteos): one card per listed campaign and one
-         panel per card. Only the selected panel shows. Without JavaScript the
-         CSS ``:target`` rule opens the panel named by the URL hash; with it,
-         the RaffleHub interaction follows the hash (see raffle_hub.js). A
-         panel the server selected (a form that failed validation) stays open. -->
+    <!-- The raffles page (/sorteos): a compact index of cards (plain anchors
+         to ``#raffle-<slug>``) and, below, every listed campaign as its own
+         titled panel with its own form, in ``sequence`` order. Nothing is
+         hidden; the RaffleHub interaction only scrolls to the panel of a form
+         that failed validation (see raffle_hub.js). -->
     <template id="hub" name="Raffle hub">
         <t t-call="website.layout">
             <div id="wrap" class="o_raffle_page o_raffle_hub_page">
@@ -354,7 +354,7 @@
                         </nav>
                         <t t-foreach="cards" t-as="card">
                             <section t-attf-id="raffle-#{card['campaign'].slug}"
-                                     t-attf-class="o_raffle_hub_panel#{' o_hub_selected' if card['selected'] else ''}"
+                                     t-attf-class="o_raffle_hub_panel#{' o_hub_error' if card['selected'] else ''}"
                                      t-att-data-slug="card['campaign'].slug"
                                      t-att-style="card['campaign']._accent_style()"
                                      t-att-aria-label="card['campaign'].name">

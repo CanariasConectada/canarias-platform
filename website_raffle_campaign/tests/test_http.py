@@ -615,10 +615,30 @@ class TestRaffleHub(HttpCase):
             "hub-d",
         )
 
-    def test_hub_markup_is_ready_for_the_deep_link(self):
+    def test_every_panel_is_always_there_with_its_own_title(self):
         html = self._get("/sorteos").text
-        root = re.search(r'<div [^>]*class="[^"]*o_raffle_hub[ "][^>]*>', html).group(0)
-        self.assertNotIn("o_hub_js", root)
+        for slug, name in (
+            ("hub-a", "Hub alpha"),
+            ("hub-b", "Hub beta"),
+            ("hub-c", "Hub gamma"),
+            ("hub-d", "Hub delta"),
+        ):
+            panel = self._panel(html, slug)
+            self.assertRegex(panel, rf"<h2[^>]*>\s*{name}\s*</h2>")
+        self.assertEqual(html.count('class="o_raffle_hub_panel'), 4)
+
+    def test_panels_follow_the_sequence(self):
+        self.camp_b.sequence = 5
+        html = self._get("/sorteos").text
+        order = re.findall(r'<section [^>]*id="raffle-([^"]+)"', html)
+        self.assertEqual(order, ["hub-b", "hub-a", "hub-c", "hub-d"])
+        self.assertLess(
+            html.index('action="/sorteo/hub-b/submit"'),
+            html.index('action="/sorteo/hub-a/submit"'),
+        )
+
+    def test_hub_markup_has_no_selector_state(self):
+        html = self._get("/sorteos").text
         for slug in ("hub-a", "hub-b", "hub-c", "hub-d"):
             self.assertIn(f'data-slug="{slug}"', html)
         self.assertNotIn('data-selected="', html)
@@ -713,7 +733,8 @@ class TestRaffleHub(HttpCase):
         self.assertNotIn("alert-danger", beta)
         self.assertNotIn("Keep Me", beta)
         self.assertEqual(html.count("alert-danger"), 1)
-        self.assertIn("o_hub_selected", alpha)
+        self.assertIn("o_hub_error", alpha)
+        self.assertNotIn("o_hub_error", self._panel(html, "hub-b"))
         self.assertFalse(
             self.env["raffle.entry"].search([("campaign_id", "=", self.camp_a.id)])
         )
@@ -779,9 +800,9 @@ class TestRaffleHub(HttpCase):
         self.assertIn("utm_source=qr", location)
         self.assertIn("ref=cartel", location)
 
-    def test_hub_without_fragment_opens_no_panel(self):
+    def test_hub_without_a_failed_form_marks_nothing(self):
         html = self._get("/sorteos").text
-        self.assertNotIn("o_hub_selected", html)
+        self.assertNotIn("o_hub_error", html)
         self.assertNotIn('data-selected="', html)
 
     def test_panel_ids_are_prefixed(self):
@@ -900,7 +921,14 @@ class TestRaffleHub(HttpCase):
         self.assertIn(".o_raffle_hub_panel", css.text)
         self.assertIn("object-fit: cover", poster_rule.group(0))
         self.assertIn("aspect-ratio", css.text)
-        self.assertIn(".o_raffle_hub:not(.o_hub_js)", css.text)
+        # Nothing hides a panel any more: no selector state in the styles.
+        self.assertNotIn(".o_hub_js", css.text)
+        self.assertNotIn(".o_raffle_hub_panel:target", css.text)
+        panel_rule = re.search(
+            r"\.o_raffle_hub \.o_raffle_hub_panel\s*\{[^}]*\}", css.text
+        )
+        self.assertTrue(panel_rule)
+        self.assertNotIn("display: none", panel_rule.group(0))
 
 
 @tagged("post_install", "-at_install")
@@ -922,14 +950,14 @@ class TestRaffleHubTour(HttpCase):
             dict(base, name="Tour alpha", slug="hub-a", sequence=10)
         )
         self.env["raffle.campaign"].create(
-            dict(base, name="Tour beta", slug="hub-b", sequence=20, ask_wish=True)
+            dict(base, name="Tour beta", slug="hub-b", sequence=5, ask_wish=True)
         )
         with patch.object(
             type(self.env["raffle.campaign"]), "_raffle_today", lambda self: TODAY
         ):
             with self.assertLogs("odoo.addons.website_raffle_campaign", "INFO") as logs:
                 try:
-                    self.start_tour("/sorteos#raffle-hub-b", "raffle_hub_deep_link")
+                    self.start_tour("/sorteos", "raffle_hub_deep_link")
                 except OSError:
                     # Chrome may already be gone when the framework stops its
                     # screencast: only fine if the tour had already succeeded.

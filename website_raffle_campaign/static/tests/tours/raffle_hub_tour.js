@@ -2,16 +2,13 @@ import { registry } from "@web/core/registry";
 
 function isShown(selector) {
     const el = document.querySelector(selector);
-    return !!el && getComputedStyle(el).display !== "none";
+    return !!el && getComputedStyle(el).display !== "none" && el.offsetHeight > 0;
 }
 
-function assertShown(shown, hidden) {
-    if (!isShown(shown)) {
-        throw new Error(`${shown} should be visible`);
-    }
-    for (const selector of hidden) {
-        if (isShown(selector)) {
-            throw new Error(`${selector} should be hidden`);
+function assertShown(...selectors) {
+    for (const selector of selectors) {
+        if (!isShown(selector)) {
+            throw new Error(`${selector} should be visible`);
         }
     }
 }
@@ -19,33 +16,30 @@ function assertShown(shown, hidden) {
 registry.category("web_tour.tours").add("raffle_hub_deep_link", {
     steps: () => [
         {
-            // /sorteos#raffle-hub-b opens only that panel.
-            trigger: ".o_raffle_hub.o_hub_js #raffle-hub-b.o_hub_active",
-            run: () => assertShown("#raffle-hub-b", ["#raffle-hub-a"]),
-        },
-        {
-            trigger: "a.o_raffle_hub_card[data-slug='hub-a']",
-            run: "click",
-        },
-        {
-            trigger: "#raffle-hub-a.o_hub_active",
+            // Both forms are on the page at once, the first by sequence on top.
+            trigger: ".o_raffle_hub #raffle-hub-b form.o_raffle_form",
             run: () => {
-                assertShown("#raffle-hub-a", ["#raffle-hub-b"]);
-                if (window.location.hash !== "#raffle-hub-a") {
-                    throw new Error("the card did not set the fragment");
+                assertShown("#raffle-hub-a", "#raffle-hub-b");
+                const a = document.querySelector("#raffle-hub-a").getBoundingClientRect();
+                const b = document.querySelector("#raffle-hub-b").getBoundingClientRect();
+                if (b.top >= a.top) {
+                    throw new Error("hub-b has the lower sequence and must come first");
                 }
             },
         },
         {
-            // An unknown fragment selects nothing and breaks nothing.
-            trigger: ".o_raffle_hub",
-            run: () => {
-                window.location.hash = "#nope";
-            },
+            // A card is only an index: it scrolls, nothing is hidden.
+            trigger: "a.o_raffle_hub_card[data-slug='hub-a']",
+            run: "click",
         },
         {
-            trigger: ".o_raffle_hub.o_hub_js:not(:has(.o_hub_active))",
-            run: () => assertShown(".o_raffle_hub_card", ["#raffle-hub-a", "#raffle-hub-b"]),
+            trigger: "#raffle-hub-a form.o_raffle_form",
+            run: () => {
+                if (window.location.hash !== "#raffle-hub-a") {
+                    throw new Error("the card did not set the fragment");
+                }
+                assertShown("#raffle-hub-a", "#raffle-hub-b");
+            },
         },
     ],
 });

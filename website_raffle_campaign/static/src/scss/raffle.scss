@@ -569,10 +569,8 @@
 }
 
 // ---------------------------------------------------------------------------
-// Raffles hub (/sorteos): card selector and one panel per campaign.
-// Without JavaScript the panel named by the URL hash opens (:target); with it
-// the RaffleHub interaction marks the root ``o_hub_js`` and drives
-// ``o_hub_active`` from the hash. Plain values only (no min()/max()/clamp()).
+// Raffles hub (/sorteos): a card index and every campaign as its own panel.
+// Plain values only (no min()/max()/clamp()).
 // ---------------------------------------------------------------------------
 .o_raffle_hub {
     padding-top: 1.5rem;
@@ -605,8 +603,7 @@
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
         &:hover,
-        &:focus-visible,
-        &.o_hub_active {
+        &:focus-visible {
             border-color: var(--raffle-accent, #b3122e);
             box-shadow: 0 0.25rem 1rem var(--raffle-accent-soft, rgba(179, 18, 46, 0.1));
             color: inherit;
@@ -672,24 +669,21 @@
         background: var(--raffle-accent, #b3122e);
     }
 
+    // Every campaign is a panel of its own, told apart by a rule and its accent.
     .o_raffle_hub_panel {
-        display: none;
         --raffle-accent-deep: var(--raffle-accent, #b3122e);
+        margin-top: 2.5rem;
+        padding-top: 2rem;
+        border-top: 4px solid var(--raffle-accent, #b3122e);
+        scroll-margin-top: 1rem;
+
+        .o_raffle_title {
+            color: var(--raffle-accent, #b3122e);
+        }
     }
 
     .o_raffle_hub_poster_frame_big {
         max-width: 420px;
         margin: 0 auto;
-    }
-
-    // No JavaScript: the URL fragment, or the panel the server selected.
-    &:not(.o_hub_js) .o_raffle_hub_panel:target,
-    &:not(.o_hub_js) .o_raffle_hub_panel.o_hub_selected {
-        display: block;
-    }
-
-    // JavaScript: the interaction decides.
-    &.o_hub_js .o_raffle_hub_panel.o_hub_active {
-        display: block;
     }
 }
