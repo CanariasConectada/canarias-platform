@@ -21,6 +21,7 @@
                 <field name="amount_label" string="Amount"/>
                 <field name="possible_duplicate" optional="show"/>
                 <field name="draw_rank" optional="show"/>
+                <field name="king" optional="show"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'valid'"
                        decoration-danger="state == 'rejected'"
@@ -62,6 +63,20 @@
                             invisible="state == 'rejected'"/>
                     <button name="action_reset_pending" type="object" string="Back to pending"
                             invisible="state == 'pending'"/>
+                    <field name="winner_mode" invisible="1"/>
+                    <field name="campaign_state" invisible="1"/>
+                    <button name="action_set_king" type="object" string="Melchor" context="{'king': 'melchor'}"
+                            groups="base.group_system"
+                            invisible="winner_mode != 'committee' or campaign_state != 'closed' or state != 'valid' or anonymized or king == 'melchor'"/>
+                    <button name="action_set_king" type="object" string="Gaspar" context="{'king': 'gaspar'}"
+                            groups="base.group_system"
+                            invisible="winner_mode != 'committee' or campaign_state != 'closed' or state != 'valid' or anonymized or king == 'gaspar'"/>
+                    <button name="action_set_king" type="object" string="Baltasar" context="{'king': 'baltasar'}"
+                            groups="base.group_system"
+                            invisible="winner_mode != 'committee' or campaign_state != 'closed' or state != 'valid' or anonymized or king == 'baltasar'"/>
+                    <button name="action_clear_king" type="object" string="Remove king"
+                            groups="base.group_system"
+                            invisible="not king or campaign_state != 'closed'"/>
                     <field name="state" widget="statusbar" statusbar_visible="pending,valid,rejected"/>
                 </header>
                 <sheet>
@@ -83,7 +98,10 @@
                             <field name="amount" invisible="not ask_amount"/>
                             <field name="possible_duplicate"/>
                             <field name="reject_reason" invisible="state != 'rejected'"/>
-                            <field name="draw_rank"/>
+                            <field name="draw_rank" invisible="winner_mode == 'committee'"/>
+                            <field name="king" invisible="not king"/>
+                            <field name="selected_by" invisible="not king"/>
+                            <field name="selected_at" invisible="not king"/>
                         </group>
                     </group>
                     <group string="Wish" invisible="not wish_text">
@@ -123,6 +141,7 @@
                 <filter name="valid" string="Valid" domain="[('state', '=', 'valid')]"/>
                 <filter name="rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
                 <separator/>
+                <filter name="kings" string="Kings" domain="[('king', '!=', False)]"/>
                 <filter name="possible_duplicate" string="Possible duplicate"
                         domain="[('possible_duplicate', '=', True)]"/>
                 <group>

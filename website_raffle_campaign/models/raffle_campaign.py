@@ -16,6 +16,8 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.tools import html2plaintext
 from odoo.tools.image import base64_to_image
 
+from .raffle_entry import KINGS
+
 CANARY_TZ = pytz.timezone("Atlantic/Canary")
 
 DEFAULT_ACCENT = "#b3122e"
@@ -189,6 +191,14 @@ class RaffleCampaign(models.Model):
         required=True,
         tracking=True,
         copy=False,
+    )
+    winner_mode = fields.Selection(
+        [("random", "Random draw"), ("committee", "Committee choice")],
+        default="random",
+        required=True,
+        tracking=True,
+        help="Random: the system draws a winner and alternates. Committee: an "
+        "administrator marks one valid entry per king (up to three), no alternates.",
     )
     alternate_count = fields.Integer(default=3)
     entry_ids = fields.One2many("raffle.entry", "campaign_id")
@@ -456,10 +466,24 @@ class RaffleCampaign(models.Model):
         return campaigns
 
     def write(self, vals):
+        if "winner_mode" in vals:
+            self._check_mode_change(vals["winner_mode"])
         result = super().write(self._normalize_vals(vals))
         if {"short_path", "alias_paths", "website_id", "active", "name"} & set(vals):
             self._sync_rewrites()
         return result
+
+    def _check_mode_change(self, new_mode):
+        """The way the winner is chosen is fixed once the campaign leaves draft."""
+        for campaign in self.filtered(lambda c: c.winner_mode != new_mode):
+            if campaign.state != "draft" or campaign.entry_ids.filtered("king"):
+                raise ValidationError(
+                    _(
+                        "The winner mode of %s can only change while it is a "
+                        "draft without kings.",
+                        campaign.name,
+                    )
+                )
 
     def unlink(self):
         self._drop_rewrites()
@@ -711,6 +735,12 @@ class RaffleCampaign(models.Model):
 
     def action_draw(self):
         self.ensure_one()
+        if self.winner_mode == "committee":
+            raise UserError(
+                _(
+                    "This campaign is decided by the committee: mark the kings and confirm."
+                )
+            )
         try:
             with self.env.cr.savepoint():
                 self._lock_for_draw()
@@ -772,7 +802,9 @@ class RaffleCampaign(models.Model):
             raise UserError(
                 _("The entries were already anonymized: the draw cannot be repeated.")
             )
-        previous = self.winner_entry_id.reference
+        committee = self.winner_mode == "committee"
+        # Committee mode never reads ``winner_entry_id``: the kings are the result.
+        previous = self._king_summary() if committee else self.winner_entry_id.reference
         self.entry_ids.write({"draw_rank": 0})
         self.write(
             {
@@ -784,11 +816,85 @@ class RaffleCampaign(models.Model):
                 "state": "closed",
             }
         )
+        if committee:
+            self.message_post(
+                body=_(
+                    "Committee result RESET by %(user)s. The kings are kept: "
+                    "%(kings)s.",
+                    user=self.env.user.name,
+                    kings=previous,
+                )
+            )
+            return True
         self.message_post(
             body=_(
                 "Draw RESET by %(user)s (previous winner: %(ref)s).",
                 user=self.env.user.name,
                 ref=previous,
+            )
+        )
+        return True
+
+    def _king_entries(self):
+        self.ensure_one()
+        return self.entry_ids.filtered("king")
+
+    def _king_summary(self):
+        """``Melchor: SRT-1, Gaspar: SRT-2``: references only, no personal data."""
+        labels = dict(KINGS)
+        order = [code for code, _label in KINGS]
+        kings = self._king_entries().sorted(lambda e: order.index(e.king))
+        return ", ".join(f"{labels[e.king]}: {e.reference}" for e in kings)
+
+    def action_confirm_committee(self):
+        """Close the committee decision: 1 to 3 kings, each on a valid entry."""
+        self.ensure_one()
+        try:
+            with self.env.cr.savepoint():
+                self._lock_for_draw()
+        except errors.LockNotAvailable:
+            raise UserError(
+                _("Another draw operation is running on this campaign. Try again.")
+            ) from None
+        if self.winner_mode != "committee":
+            raise UserError(_("Only a committee campaign is confirmed this way."))
+        if self.state != "closed":
+            raise UserError(_("Close the campaign before confirming the winners."))
+        valid = self._king_entries().filtered(
+            lambda e: e.state == "valid" and not e.anonymized
+        )
+        if not valid:
+            raise UserError(_("Mark at least one king on a valid entry first."))
+        void = self._king_entries() - valid
+        if void:
+            labels = dict(KINGS)
+            void_text = ", ".join(f"{labels[e.king]}: {e.reference}" for e in void)
+            void.write({"king": False, "selected_by": False, "selected_at": False})
+        candidates = self.entry_ids.filtered(
+            lambda e: e.state == "valid" and not e.anonymized
+        )
+        snapshot = "\n".join(sorted(candidates.mapped("reference")))
+        self.write(
+            {
+                "drawn_by": self.env.user.id,
+                "drawn_at": fields.Datetime.now(),
+                "state": "drawn",
+                "draw_candidates_snapshot": snapshot,
+                "draw_candidates_hash": hashlib.sha256(snapshot.encode()).hexdigest(),
+            }
+        )
+        if void:
+            self.message_post(
+                body=_(
+                    "Void kings dropped (their entry is no longer valid): %(kings)s.",
+                    kings=void_text,
+                )
+            )
+        self.message_post(
+            body=_(
+                "Committee winners confirmed by %(user)s: %(kings)s.",
+                user=self.env.user.name,
+                kings=self._king_summary(),
             )
         )
         return True
@@ -802,7 +908,9 @@ class RaffleCampaign(models.Model):
         self.ensure_one()
         if self.state != "drawn":
             raise UserError(_("Anonymize only after the draw."))
-        losers = self.entry_ids.filtered(lambda e: not e.draw_rank and not e.anonymized)
+        losers = self.entry_ids.filtered(
+            lambda e: not e.draw_rank and not e.king and not e.anonymized
+        )
         losers._anonymize()
         self.message_post(
             body=_(
@@ -820,14 +928,21 @@ class RaffleCampaign(models.Model):
             raise UserError(_("Anonymize only after the draw."))
         entries = self.entry_ids.filtered(lambda e: not e.anonymized)
         entries._anonymize()
-        self.message_post(
-            body=_(
+        if self.winner_mode == "committee":
+            body = _(
+                "ALL %(count)s remaining entries anonymized (kings included) "
+                "by %(user)s.",
+                count=len(entries),
+                user=self.env.user.name,
+            )
+        else:
+            body = _(
                 "ALL %(count)s remaining entries anonymized (winner and alternates "
                 "included) by %(user)s.",
                 count=len(entries),
                 user=self.env.user.name,
             )
-        )
+        self.message_post(body=body)
         return True
 
     # ------------------------------------------------------------------
